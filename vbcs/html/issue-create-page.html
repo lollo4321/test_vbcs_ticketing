@@ -1,0 +1,481 @@
+<!--
+  PAGE: issue-create-page.html
+  Paste this entire file into VBCS → issue-create page → Code tab.
+
+  REQUIRED PAGE VARIABLES (create in Variables tab before pasting):
+    issue               Object   {}   (fields: solutionType, applicationModule,
+                                       environment, domainStream, useCaseCode,
+                                       pageUrl, tenantPod, appVersion, testCaseId,
+                                       uatStepRef, recordType, severity, priority,
+                                       frequency, impactFlags, title, expectedBehavior,
+                                       actualBehavior, errorMessage, prerequisites,
+                                       stepsToReproduce, reproducibleYn, notes,
+                                       transactionRefs, status)
+    issueId             Number   null  (page input param — set as Input Parameter)
+    duplicateFrom       Number   null  (page input param — set as Input Parameter)
+    isEditMode          Boolean  false
+    pendingAttachments  Array    []
+    showAttachWarning   Boolean  false
+    useCaseOptions      Array    []
+    isSaving            Boolean  false
+    validationError     String   ""
+
+  REQUIRED APPLICATION VARIABLES:
+    lovDomainStream, lovEnvironment, lovSolutionType, lovRecordType,
+    lovSeverity, lovPriority, lovFrequency, lovComponent
+-->
+
+<div class="oj-flex oj-flex-wrap oj-sm-flex-direction-column"
+     style="max-width:960px; padding:16px 24px; margin:0 auto;">
+
+  <!-- ═══════════════════════════════════════
+       BREADCRUMB + PAGE TITLE
+  ═══════════════════════════════════════ -->
+  <nav class="oj-sm-margin-2x-bottom">
+    <oj-breadcrumb>
+      <ul>
+        <li><a href="#" on-click="[[() => $listeners.navigateToList()]]">Segnalazioni</a></li>
+        <li>
+          <oj-bind-if test="[[$page.variables.isEditMode]]">
+            <a href="#">Modifica #<oj-bind-text value="[[$page.variables.issueId]]"></oj-bind-text></a>
+          </oj-bind-if>
+          <oj-bind-if test="[[!$page.variables.isEditMode]]">
+            <a href="#">Nuova segnalazione</a>
+          </oj-bind-if>
+        </li>
+      </ul>
+    </oj-breadcrumb>
+  </nav>
+
+  <!-- Page heading row -->
+  <div class="oj-flex-bar oj-sm-margin-4x-bottom oj-sm-align-items-center">
+    <div class="oj-flex-bar-start">
+      <h1 class="oj-typography-heading-lg" style="margin:0;">
+        <oj-bind-if test="[[$page.variables.isEditMode]]">
+          Modifica segnalazione #<oj-bind-text value="[[$page.variables.issueId]]"></oj-bind-text>
+        </oj-bind-if>
+        <oj-bind-if test="[[!$page.variables.isEditMode]]">
+          Nuova segnalazione UAT
+        </oj-bind-if>
+      </h1>
+    </div>
+    <div class="oj-flex-bar-end">
+      <oj-button chroming="ghost"
+                 on-oj-action="[[() => $listeners.navigateToList()]]">
+        Annulla
+      </oj-button>
+      <oj-button chroming="outlined"
+                 class="oj-sm-margin-2x-start"
+                 disabled="[[$page.variables.isSaving]]"
+                 on-oj-action="[[() => $listeners.saveDraft()]]">
+        Salva bozza
+      </oj-button>
+      <oj-button chroming="callToAction"
+                 class="oj-sm-margin-2x-start"
+                 disabled="[[$page.variables.isSaving]]"
+                 on-oj-action="[[() => $listeners.submitIssue()]]">
+        <oj-bind-if test="[[$page.variables.isSaving]]">
+          Salvataggio...
+        </oj-bind-if>
+        <oj-bind-if test="[[!$page.variables.isSaving]]">
+          Invia
+        </oj-bind-if>
+      </oj-button>
+    </div>
+  </div>
+
+  <!-- Validation error banner -->
+  <oj-bind-if test="[[$page.variables.validationError !== '']]">
+    <oj-message-banner id="validationBanner"
+                       class="oj-sm-margin-4x-bottom"
+                       messages="[[[ {severity:'error', summary:'Errore di validazione',
+                                      detail: $page.variables.validationError} ]]]">
+    </oj-message-banner>
+  </oj-bind-if>
+
+  <!-- ═══════════════════════════════════════
+       CARD A — CONTESTO
+  ═══════════════════════════════════════ -->
+  <oj-collapsible id="cardContesto"
+                  expanded="true"
+                  class="oj-sm-margin-4x-bottom">
+    <h2 slot="header" class="oj-typography-subheading-md" style="margin:0;">
+      <span class="oj-ux-ico-cluster oj-sm-margin-2x-end"
+            style="color:var(--oj-brand-color-60);"></span>
+      A — Contesto
+    </h2>
+
+    <div class="oj-panel oj-sm-padding-4x">
+      <!-- Tipo soluzione: radio -->
+      <div class="oj-sm-margin-4x-bottom">
+        <label class="oj-label" for="solutionType">
+          Tipo soluzione <span style="color:#dc3545;">*</span>
+        </label>
+        <oj-radioset id="solutionType"
+                     value="{{ $page.variables.issue.solutionType }}"
+                     on-value-changed="[[() => $listeners.onSolutionTypeChange()]]"
+                     direction="row">
+          <oj-option value="SAAS">SaaS (Oracle Fusion)</oj-option>
+          <oj-option value="PAAS">PaaS (App custom)</oj-option>
+        </oj-radioset>
+      </div>
+
+      <oj-form-layout max-columns="2" label-edge="top" direction="row">
+
+        <oj-select-single id="applicationModule"
+                          label-hint="Applicazione / Modulo *"
+                          data="[[$application.variables.lovComponent]]"
+                          item-text="label"
+                          value="{{ $page.variables.issue.applicationModule }}"
+                          required="true"
+                          placeholder="Seleziona modulo">
+        </oj-select-single>
+
+        <oj-select-single id="environment"
+                          label-hint="Ambiente *"
+                          data="[[$application.variables.lovEnvironment]]"
+                          item-text="label"
+                          value="{{ $page.variables.issue.environment }}"
+                          required="true"
+                          placeholder="Seleziona ambiente">
+        </oj-select-single>
+
+        <oj-select-single id="domainStream"
+                          label-hint="Domain / Stream *"
+                          data="[[$application.variables.lovDomainStream]]"
+                          item-text="label"
+                          value="{{ $page.variables.issue.domainStream }}"
+                          on-value-changed="[[() => $listeners.onDomainStreamChange()]]"
+                          required="true"
+                          placeholder="Seleziona stream">
+        </oj-select-single>
+
+        <oj-select-single id="useCaseCode"
+                          label-hint="Use Case / Caso di test"
+                          data="[[$page.variables.useCaseOptions]]"
+                          item-text="useCaseTitle"
+                          value="{{ $page.variables.issue.useCaseCode }}"
+                          placeholder="Seleziona use case (opzionale)">
+        </oj-select-single>
+
+        <oj-input-text id="pageUrl"
+                       label-hint="URL / Pagina"
+                       value="{{ $page.variables.issue.pageUrl }}"
+                       placeholder="https://...">
+        </oj-input-text>
+
+        <!-- SaaS-only: Tenant/Pod -->
+        <oj-bind-if test="[[$page.variables.issue.solutionType === 'SAAS']]">
+          <oj-input-text id="tenantPod"
+                         label-hint="Tenant / Pod"
+                         value="{{ $page.variables.issue.tenantPod }}"
+                         placeholder="es. fa-prod-pod1">
+          </oj-input-text>
+        </oj-bind-if>
+
+        <!-- PaaS-only: App Version -->
+        <oj-bind-if test="[[$page.variables.issue.solutionType === 'PAAS']]">
+          <oj-input-text id="appVersion"
+                         label-hint="App Version"
+                         value="{{ $page.variables.issue.appVersion }}"
+                         placeholder="es. 2.4.1">
+          </oj-input-text>
+        </oj-bind-if>
+
+        <oj-input-text id="testCaseId"
+                       label-hint="Test Case ID"
+                       value="{{ $page.variables.issue.testCaseId }}">
+        </oj-input-text>
+
+        <oj-input-text id="uatStepRef"
+                       label-hint="Passo UAT"
+                       value="{{ $page.variables.issue.uatStepRef }}">
+        </oj-input-text>
+
+      </oj-form-layout>
+    </div>
+  </oj-collapsible>
+
+  <!-- ═══════════════════════════════════════
+       CARD B — DESCRIZIONE
+  ═══════════════════════════════════════ -->
+  <oj-collapsible id="cardDescrizione"
+                  expanded="true"
+                  class="oj-sm-margin-4x-bottom">
+    <h2 slot="header" class="oj-typography-subheading-md" style="margin:0;">
+      <span class="oj-ux-ico-information-s oj-sm-margin-2x-end"
+            style="color:var(--oj-brand-color-60);"></span>
+      B — Descrizione
+    </h2>
+
+    <div class="oj-panel oj-sm-padding-4x">
+
+      <oj-form-layout max-columns="1" label-edge="top">
+        <oj-input-text id="title"
+                       label-hint="Titolo *"
+                       value="{{ $page.variables.issue.title }}"
+                       required="true"
+                       maxlength="120"
+                       placeholder="Descrizione breve del problema (max 120 caratteri)">
+        </oj-input-text>
+      </oj-form-layout>
+
+      <oj-form-layout max-columns="4" label-edge="top" direction="row"
+                      class="oj-sm-margin-4x-top">
+
+        <oj-select-single id="recordType"
+                          label-hint="Tipo record *"
+                          data="[[$application.variables.lovRecordType]]"
+                          item-text="label"
+                          value="{{ $page.variables.issue.recordType }}"
+                          required="true"
+                          placeholder="Tipo">
+        </oj-select-single>
+
+        <oj-select-single id="severity"
+                          label-hint="Severità *"
+                          data="[[$application.variables.lovSeverity]]"
+                          item-text="label"
+                          value="{{ $page.variables.issue.severity }}"
+                          on-value-changed="[[() => $listeners.onSeverityChange()]]"
+                          required="true"
+                          placeholder="Severità">
+        </oj-select-single>
+
+        <oj-select-single id="priority"
+                          label-hint="Priorità"
+                          data="[[$application.variables.lovPriority]]"
+                          item-text="label"
+                          value="{{ $page.variables.issue.priority }}"
+                          placeholder="Priorità">
+        </oj-select-single>
+
+        <oj-select-single id="frequency"
+                          label-hint="Frequenza"
+                          data="[[$application.variables.lovFrequency]]"
+                          item-text="label"
+                          value="{{ $page.variables.issue.frequency }}"
+                          placeholder="Frequenza">
+        </oj-select-single>
+
+      </oj-form-layout>
+
+      <!-- Impact flags checkboxes -->
+      <div class="oj-sm-margin-4x-top">
+        <label class="oj-label">Impatti</label>
+        <oj-checkboxset id="impactFlags"
+                        value="{{ $page.variables.issue.impactFlagsArray }}"
+                        direction="row">
+          <oj-option value="PROCESS">Processo bloccato</oj-option>
+          <oj-option value="DATA">Dati</oj-option>
+          <oj-option value="PERFORMANCE">Performance</oj-option>
+          <oj-option value="UX">UX</oj-option>
+          <oj-option value="COMPLIANCE">Compliance</oj-option>
+        </oj-checkboxset>
+      </div>
+
+      <oj-form-layout max-columns="1" label-edge="top" class="oj-sm-margin-4x-top">
+
+        <oj-text-area id="expectedBehavior"
+                      label-hint="Comportamento atteso *"
+                      value="{{ $page.variables.issue.expectedBehavior }}"
+                      required="true"
+                      rows="4"
+                      placeholder="Descrivere cosa ci si aspettava che accadesse">
+        </oj-text-area>
+
+        <oj-text-area id="actualBehavior"
+                      label-hint="Comportamento osservato *"
+                      value="{{ $page.variables.issue.actualBehavior }}"
+                      required="true"
+                      rows="4"
+                      placeholder="Descrivere cosa è accaduto realmente">
+        </oj-text-area>
+
+        <oj-text-area id="errorMessage"
+                      label-hint="Messaggio di errore"
+                      value="{{ $page.variables.issue.errorMessage }}"
+                      rows="3"
+                      placeholder="Incollare il messaggio di errore esatto se presente">
+        </oj-text-area>
+
+      </oj-form-layout>
+    </div>
+  </oj-collapsible>
+
+  <!-- ═══════════════════════════════════════
+       CARD C — RIPRODUCIBILITÀ
+  ═══════════════════════════════════════ -->
+  <oj-collapsible id="cardRiproducibilita"
+                  expanded="true"
+                  class="oj-sm-margin-4x-bottom">
+    <h2 slot="header" class="oj-typography-subheading-md" style="margin:0;">
+      <span class="oj-ux-ico-redo oj-sm-margin-2x-end"
+            style="color:var(--oj-brand-color-60);"></span>
+      C — Riproducibilità
+    </h2>
+
+    <div class="oj-panel oj-sm-padding-4x">
+      <oj-form-layout max-columns="1" label-edge="top">
+
+        <oj-text-area id="prerequisites"
+                      label-hint="Prerequisiti"
+                      value="{{ $page.variables.issue.prerequisites }}"
+                      rows="3"
+                      placeholder="Condizioni necessarie prima di eseguire i passi">
+        </oj-text-area>
+
+        <oj-text-area id="stepsToReproduce"
+                      label-hint="Passi per riprodurre *"
+                      value="{{ $page.variables.issue.stepsToReproduce }}"
+                      required="true"
+                      rows="5"
+                      placeholder="1. Aprire la schermata X&#10;2. Fare clic su Y&#10;3. Osservare il comportamento">
+        </oj-text-area>
+
+      </oj-form-layout>
+
+      <!-- Reproducible switch -->
+      <div class="oj-flex oj-sm-align-items-center oj-sm-margin-4x-top oj-sm-margin-4x-bottom">
+        <label class="oj-label oj-sm-margin-4x-end" style="min-width:120px;">
+          Riproducibile
+        </label>
+        <oj-switch id="reproducibleYn"
+                   value="{{ $page.variables.issue.reproducibleYnBool }}"
+                   on-value-changed="[[() => $listeners.onReproducibleChange()]]">
+        </oj-switch>
+        <span class="oj-sm-margin-4x-start oj-typography-body-sm"
+              style="color:var(--oj-text-color-secondary);">
+          <oj-bind-if test="[[$page.variables.issue.reproducibleYnBool]]">Sì</oj-bind-if>
+          <oj-bind-if test="[[!$page.variables.issue.reproducibleYnBool]]">No</oj-bind-if>
+        </span>
+      </div>
+
+      <!-- Conditional: notes required when NOT reproducible -->
+      <oj-bind-if test="[[!$page.variables.issue.reproducibleYnBool]]">
+        <div class="oj-sm-margin-4x-top">
+          <oj-text-area id="notes"
+                        label-hint="Note aggiuntive *"
+                        value="{{ $page.variables.issue.notes }}"
+                        required="true"
+                        rows="4"
+                        placeholder="Obbligatorio: spiegare perché il problema non è riproducibile">
+          </oj-text-area>
+        </div>
+      </oj-bind-if>
+
+    </div>
+  </oj-collapsible>
+
+  <!-- ═══════════════════════════════════════
+       CARD D — EVIDENZE
+  ═══════════════════════════════════════ -->
+  <oj-collapsible id="cardEvidenze"
+                  expanded="true"
+                  class="oj-sm-margin-4x-bottom">
+    <h2 slot="header" class="oj-typography-subheading-md" style="margin:0;">
+      <span class="oj-ux-ico-attach oj-sm-margin-2x-end"
+            style="color:var(--oj-brand-color-60);"></span>
+      D — Evidenze
+    </h2>
+
+    <div class="oj-panel oj-sm-padding-4x">
+
+      <!-- Attachment warning for BLOCKER/HIGH -->
+      <oj-bind-if test="[[$page.variables.showAttachWarning]]">
+        <oj-message-banner class="oj-sm-margin-4x-bottom"
+                           messages="[[[ {severity:'warning',
+                             summary:'Allegato raccomandato',
+                             detail:'Per severità BLOCKER o HIGH si raccomanda di allegare almeno uno screenshot o log.'} ]]]">
+        </oj-message-banner>
+      </oj-bind-if>
+
+      <!-- File picker -->
+      <div class="oj-sm-margin-4x-bottom">
+        <label class="oj-label oj-sm-margin-2x-bottom">Allegati</label>
+        <oj-file-picker id="attachmentPicker"
+                        selection-mode="multiple"
+                        accept="image/*,application/pdf,text/plain,.log,.xlsx,.docx"
+                        on-oj-before-select="[[() => $listeners.onFilesSelected($event)]]">
+          <div slot="trigger">
+            <oj-button chroming="outlined">
+              <span slot="startIcon" class="oj-ux-ico-attach"></span>
+              Aggiungi allegati
+            </oj-button>
+          </div>
+        </oj-file-picker>
+      </div>
+
+      <!-- Pending attachments list -->
+      <oj-bind-if test="[[$page.variables.pendingAttachments.length > 0]]">
+        <oj-list-view id="pendingAttachList"
+                      data="[[$page.variables.pendingAttachments]]"
+                      class="oj-sm-margin-4x-bottom">
+          <template slot="itemTemplate" data-oj-as="item">
+            <oj-list-item-layout>
+              <span class="oj-ux-ico-document oj-sm-margin-2x-end"
+                    style="color:var(--oj-brand-color-60);"></span>
+              <span class="oj-typography-body-sm">
+                <oj-bind-text value="[[item.data.name]]"></oj-bind-text>
+              </span>
+              <span class="oj-typography-body-xs oj-sm-margin-4x-start"
+                    style="color:var(--oj-text-color-secondary);">
+                (<oj-bind-text value="[[Math.round(item.data.size/1024) + ' KB']]"></oj-bind-text>)
+              </span>
+              <oj-button slot="action"
+                         chroming="ghost"
+                         on-oj-action="[[() => $listeners.removePendingAttachment(item.index)]]">
+                <span slot="startIcon" class="oj-ux-ico-close"></span>
+              </oj-button>
+            </oj-list-item-layout>
+          </template>
+        </oj-list-view>
+      </oj-bind-if>
+
+      <!-- Transaction references (required for DATA record type) -->
+      <oj-form-layout max-columns="1" label-edge="top">
+        <oj-input-text id="transactionRefs"
+                       label-hint="Riferimenti transazione"
+                       value="{{ $page.variables.issue.transactionRefs }}"
+                       :required="[[$page.variables.issue.recordType === 'DATA']]"
+                       :helper-text="[[$page.variables.issue.recordType === 'DATA'
+                           ? 'Obbligatorio per tipo Dato: inserire ID transazione o riferimento documento'
+                           : 'ID transazione, numero documento o altro riferimento (opzionale)']]"
+                       placeholder="es. FT-2026-00123, OC-456">
+        </oj-input-text>
+      </oj-form-layout>
+
+      <p class="oj-typography-body-xs oj-sm-margin-4x-top"
+         style="color:var(--oj-text-color-secondary);">
+        ⚠ Non allegare dati personali o sensibili. Gli allegati sono visibili a tutti gli utenti con accesso alla segnalazione.
+      </p>
+
+    </div>
+  </oj-collapsible>
+
+  <!-- ═══════════════════════════════════════
+       FOOTER ACTION BAR (repeated at bottom)
+  ═══════════════════════════════════════ -->
+  <div class="oj-flex-bar oj-sm-margin-4x-top oj-sm-padding-4x-top"
+       style="border-top:1px solid var(--oj-collection-border-color);">
+    <div class="oj-flex-bar-end">
+      <oj-button chroming="ghost"
+                 on-oj-action="[[() => $listeners.navigateToList()]]">
+        Annulla
+      </oj-button>
+      <oj-button chroming="outlined"
+                 class="oj-sm-margin-2x-start"
+                 disabled="[[$page.variables.isSaving]]"
+                 on-oj-action="[[() => $listeners.saveDraft()]]">
+        Salva bozza
+      </oj-button>
+      <oj-button chroming="callToAction"
+                 class="oj-sm-margin-2x-start"
+                 disabled="[[$page.variables.isSaving]]"
+                 on-oj-action="[[() => $listeners.submitIssue()]]">
+        Invia
+      </oj-button>
+    </div>
+  </div>
+
+</div>

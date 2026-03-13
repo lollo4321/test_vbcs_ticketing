@@ -1,0 +1,375 @@
+<!--
+  PAGE: issue-list-page.html
+  Paste this entire file into VBCS → issue-list page → Code tab.
+
+  REQUIRED PAGE VARIABLES (create these in the Variables tab before pasting):
+    filterDomainStream  String   null
+    filterEnvironment   String   null
+    filterSolutionType  String   null
+    filterStatus        String   null   (comma-separated when multi-select)
+    filterSeverity      String   null
+    filterQ             String   null
+    activeTab           String   "ALL"
+    pageSize            Number   20
+
+  REQUIRED APPLICATION VARIABLES (create in App → Variables):
+    lovDomainStream     Array
+    lovEnvironment      Array
+    lovStatus           Array
+    lovSeverity         Array
+    lovSolutionType     Array
+    issueListSDP        ServiceDataProvider (bound to uatIssuesApi/getIssues)
+-->
+
+<div class="oj-flex oj-flex-wrap oj-sm-flex-direction-column"
+     style="max-width:1280px; padding:16px 24px; margin:0 auto;">
+
+  <!-- ═══════════════════════════════════════════
+       ROW 1 — PAGE HEADER + ACTION BUTTONS
+  ═══════════════════════════════════════════ -->
+  <div class="oj-flex-bar oj-sm-margin-4x-bottom oj-sm-align-items-center">
+    <div class="oj-flex-bar-start">
+      <h1 class="oj-typography-heading-lg" style="margin:0;">Segnalazioni UAT</h1>
+    </div>
+    <div class="oj-flex-bar-end oj-flex oj-sm-align-items-center">
+      <oj-button id="btnNewIssue"
+                 chroming="callToAction"
+                 on-oj-action="[[() => $listeners.navigateToCreate()]]">
+        Nuova segnalazione
+      </oj-button>
+      <oj-button id="btnExportCsv"
+                 chroming="outlined"
+                 class="oj-sm-margin-2x-start"
+                 on-oj-action="[[() => $listeners.exportCsv()]]">
+        Export CSV
+      </oj-button>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════
+       ROW 2 — FILTER CARD
+  ═══════════════════════════════════════════ -->
+  <div class="oj-panel oj-sm-padding-4x oj-sm-margin-4x-bottom"
+       style="border-radius:6px;">
+    <oj-form-layout max-columns="5"
+                    label-edge="top"
+                    direction="row"
+                    class="oj-sm-margin-2x-bottom">
+
+      <oj-select-single id="fltDomainStream"
+                        label-hint="Domain/Stream"
+                        data="[[$application.variables.lovDomainStream]]"
+                        item-text="label"
+                        value-item="{{ {key: $page.variables.filterDomainStream} }}"
+                        on-value-changed="[[() => $listeners.onFilterChange()]]"
+                        placeholder="Tutti">
+      </oj-select-single>
+
+      <oj-select-single id="fltEnvironment"
+                        label-hint="Ambiente"
+                        data="[[$application.variables.lovEnvironment]]"
+                        item-text="label"
+                        value-item="{{ {key: $page.variables.filterEnvironment} }}"
+                        on-value-changed="[[() => $listeners.onFilterChange()]]"
+                        placeholder="Tutti">
+      </oj-select-single>
+
+      <oj-select-single id="fltSolutionType"
+                        label-hint="Tipo soluzione"
+                        data="[[$application.variables.lovSolutionType]]"
+                        item-text="label"
+                        value-item="{{ {key: $page.variables.filterSolutionType} }}"
+                        on-value-changed="[[() => $listeners.onFilterChange()]]"
+                        placeholder="Tutti">
+      </oj-select-single>
+
+      <oj-select-single id="fltStatus"
+                        label-hint="Stato"
+                        data="[[$application.variables.lovStatus]]"
+                        item-text="label"
+                        value-item="{{ {key: $page.variables.filterStatus} }}"
+                        on-value-changed="[[() => $listeners.onFilterChange()]]"
+                        placeholder="Tutti">
+      </oj-select-single>
+
+      <oj-select-single id="fltSeverity"
+                        label-hint="Severità"
+                        data="[[$application.variables.lovSeverity]]"
+                        item-text="label"
+                        value-item="{{ {key: $page.variables.filterSeverity} }}"
+                        on-value-changed="[[() => $listeners.onFilterChange()]]"
+                        placeholder="Tutte">
+      </oj-select-single>
+
+    </oj-form-layout>
+
+    <!-- Search row -->
+    <div class="oj-flex oj-sm-align-items-flex-end">
+      <div class="oj-flex-item" style="max-width:500px;">
+        <oj-input-text id="fltQ"
+                       label-hint="Cerca in titolo..."
+                       value="{{ $page.variables.filterQ }}"
+                       on-value-changed="[[() => $listeners.onSearchChange()]]"
+                       clear-icon="conditional">
+          <span slot="start" class="oj-ux-ico-search" role="img"
+                aria-label="Search" style="padding-left:8px;"></span>
+        </oj-input-text>
+      </div>
+      <div class="oj-flex-item oj-sm-margin-4x-start">
+        <oj-button chroming="ghost"
+                   on-oj-action="[[() => $listeners.resetFilters()]]">
+          Reset filtri
+        </oj-button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════
+       ROW 3 — QUICK VIEW TABS
+  ═══════════════════════════════════════════ -->
+  <oj-tab-bar id="quickViewTabs"
+              class="oj-sm-margin-2x-bottom"
+              selection="{{ $page.variables.activeTab }}"
+              on-selection-changed="[[() => $listeners.onTabChange()]]"
+              display="all"
+              edge="top">
+    <ul>
+      <li id="ALL">
+        <a href="#">Tutte</a>
+      </li>
+      <li id="MINE">
+        <a href="#">Le mie</a>
+      </li>
+      <li id="RETEST">
+        <a href="#">Da retestare</a>
+      </li>
+      <li id="HIGH_PRIO">
+        <a href="#">Alte priorità</a>
+      </li>
+    </ul>
+  </oj-tab-bar>
+
+  <!-- ═══════════════════════════════════════════
+       ROW 4 — ISSUE TABLE
+  ═══════════════════════════════════════════ -->
+  <oj-table id="issueTable"
+            class="oj-sm-margin-2x-bottom"
+            data="[[$page.variables.issueListSDP]]"
+            selection-mode.row="single"
+            horizontal-grid-visible="enabled"
+            vertical-grid-visible="disabled"
+            style="width:100%;"
+            on-oj-sort="[[() => $listeners.onTableSort($event)]]">
+
+    <!-- COLUMN: ID -->
+    <oj-column field="issueId"
+               header-text="ID"
+               width="80px"
+               sort-property="issueId">
+      <template slot="cellTemplate" data-oj-as="cell">
+        <a href="#"
+           on-click="[[() => $listeners.navigateToDetail(cell.data.issueId)]]"
+           style="font-weight:600; text-decoration:none; color:var(--oj-link-text-color);">
+          <oj-bind-text value="[['#' + cell.data.issueId]]"></oj-bind-text>
+        </a>
+      </template>
+    </oj-column>
+
+    <!-- COLUMN: Titolo -->
+    <oj-column field="title"
+               header-text="Titolo"
+               flex-width="3"
+               sort-property="title">
+      <template slot="cellTemplate" data-oj-as="cell">
+        <div style="max-width:280px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"
+             :title="[[cell.data.title]]">
+          <oj-bind-text value="[[cell.data.title]]"></oj-bind-text>
+        </div>
+      </template>
+    </oj-column>
+
+    <!-- COLUMN: Stream -->
+    <oj-column field="domainStream"
+               header-text="Stream"
+               width="130px"
+               sort-property="domainStream">
+      <template slot="cellTemplate" data-oj-as="cell">
+        <span class="uat-badge-stream">
+          <oj-bind-text value="[[cell.data.domainStream]]"></oj-bind-text>
+        </span>
+      </template>
+    </oj-column>
+
+    <!-- COLUMN: Ambiente -->
+    <oj-column field="environment"
+               header-text="Env"
+               width="70px"
+               sort-property="environment">
+    </oj-column>
+
+    <!-- COLUMN: Tipo -->
+    <oj-column field="recordType"
+               header-text="Tipo"
+               width="100px">
+    </oj-column>
+
+    <!-- COLUMN: Severità -->
+    <oj-column field="severity"
+               header-text="Severità"
+               width="110px"
+               sort-property="severity">
+      <template slot="cellTemplate" data-oj-as="cell">
+        <span :class="[['uat-chip-severity uat-chip-severity-' + cell.data.severity.toLowerCase()]]">
+          <oj-bind-text value="[[cell.data.severity]]"></oj-bind-text>
+        </span>
+      </template>
+    </oj-column>
+
+    <!-- COLUMN: Stato -->
+    <oj-column field="status"
+               header-text="Stato"
+               width="155px"
+               sort-property="status">
+      <template slot="cellTemplate" data-oj-as="cell">
+        <span :class="[['uat-pill-status uat-pill-status-' + cell.data.status.toLowerCase().replace(/_/g,'-')]]">
+          <oj-bind-text value="[[cell.data.status]]"></oj-bind-text>
+        </span>
+      </template>
+    </oj-column>
+
+    <!-- COLUMN: Assegnatario -->
+    <oj-column field="assignee"
+               header-text="Assegnatario"
+               width="150px"
+               sort-property="assignee">
+      <template slot="cellTemplate" data-oj-as="cell">
+        <oj-bind-if test="[[cell.data.assignee]]">
+          <div class="oj-flex oj-sm-align-items-center">
+            <oj-avatar size="xs"
+                       initials="[[cell.data.assignee ? cell.data.assignee.charAt(0).toUpperCase() : '']]"
+                       class="oj-sm-margin-2x-end">
+            </oj-avatar>
+            <oj-bind-text value="[[cell.data.assignee]]"></oj-bind-text>
+          </div>
+        </oj-bind-if>
+      </template>
+    </oj-column>
+
+    <!-- COLUMN: Aggiornato -->
+    <oj-column field="updatedOn"
+               header-text="Aggiornato"
+               width="130px"
+               sort-property="updatedOn">
+      <template slot="cellTemplate" data-oj-as="cell">
+        <span :title="[[cell.data.updatedOn]]">
+          <oj-bind-text value="[[cell.data.updatedOn ? new Date(cell.data.updatedOn).toLocaleDateString('it-IT') : '']]">
+          </oj-bind-text>
+        </span>
+      </template>
+    </oj-column>
+
+    <!-- COLUMN: Azioni -->
+    <oj-column header-text=""
+               width="130px"
+               sortable="disabled">
+      <template slot="cellTemplate" data-oj-as="cell">
+        <oj-menu-button id="rowMenuBtn"
+                        chroming="ghost"
+                        display="icons">
+          <span slot="startIcon" class="oj-ux-ico-overflow-horizontal"></span>
+          <oj-menu id="rowMenu" slot="menu"
+                   on-oj-action="[[($event) => $listeners.onRowMenuAction($event, cell.data)]]">
+            <oj-option id="openIssue" value="open">
+              <span slot="startIcon" class="oj-ux-ico-eye"></span>
+              Apri
+            </oj-option>
+            <oj-option id="duplicateIssue" value="duplicate">
+              <span slot="startIcon" class="oj-ux-ico-copy"></span>
+              Duplica
+            </oj-option>
+          </oj-menu>
+        </oj-menu-button>
+      </template>
+    </oj-column>
+
+  </oj-table>
+
+  <!-- ═══════════════════════════════════════════
+       ROW 5 — PAGINATION
+  ═══════════════════════════════════════════ -->
+  <div class="oj-flex oj-sm-justify-content-flex-end oj-sm-align-items-center
+              oj-sm-margin-2x-top">
+    <span class="oj-typography-body-sm oj-sm-margin-4x-end"
+          style="color:var(--oj-text-color-secondary);">
+      Righe per pagina:
+    </span>
+    <oj-select-single id="pageSizeSelect"
+                      value="{{ $page.variables.pageSize }}"
+                      on-value-changed="[[() => $listeners.onFilterChange()]]"
+                      style="width:90px;">
+      <oj-option value="20">20</oj-option>
+      <oj-option value="50">50</oj-option>
+      <oj-option value="100">100</oj-option>
+    </oj-select-single>
+    <oj-paging-control id="tablePaging"
+                       class="oj-sm-margin-4x-start"
+                       data="[[$page.variables.issueListSDP]]"
+                       page-size="[[$page.variables.pageSize]]"
+                       on-oj-page-changed="[[() => $listeners.onPageChange()]]">
+    </oj-paging-control>
+  </div>
+
+</div>
+
+<!-- ═══════════════════════════════════════════
+     INLINE STYLES
+     (move to app.css after confirming layout)
+═══════════════════════════════════════════ -->
+<style>
+  /* Severity chips */
+  .uat-chip-severity {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 12px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .uat-chip-severity-blocker { background:#dc3545; color:#fff; }
+  .uat-chip-severity-high    { background:#fd7e14; color:#fff; }
+  .uat-chip-severity-medium  { background:#ffc107; color:#212529; }
+  .uat-chip-severity-low     { background:#6c757d; color:#fff; }
+
+  /* Status pills */
+  .uat-pill-status {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 0.78rem;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .uat-pill-status-draft              { background:#e9ecef; color:#495057; }
+  .uat-pill-status-new                { background:#0d6efd; color:#fff; }
+  .uat-pill-status-triage             { background:#6610f2; color:#fff; }
+  .uat-pill-status-in-progress        { background:#0dcaf0; color:#212529; }
+  .uat-pill-status-solution-proposed  { background:#ffc107; color:#212529; }
+  .uat-pill-status-retest             { background:#6f42c1; color:#fff; }
+  .uat-pill-status-resolved           { background:#198754; color:#fff; }
+  .uat-pill-status-closed             { background:#6c757d; color:#fff; }
+  .uat-pill-status-waiting-info       { background:#fd7e14; color:#fff; }
+  .uat-pill-status-not-reproducible   { background:#495057; color:#fff; }
+  .uat-pill-status-duplicate          { background:#495057; color:#fff; }
+  .uat-pill-status-rejected           { background:#842029; color:#fff; }
+
+  /* Stream badge */
+  .uat-badge-stream {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    background: #e7f0fb;
+    color: #1a56db;
+    font-size: 0.78rem;
+    font-weight: 500;
+  }
+</style>

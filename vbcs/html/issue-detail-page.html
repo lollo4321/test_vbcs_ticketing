@@ -1,0 +1,793 @@
+<!--
+  PAGE: issue-detail-page.html
+  Paste this entire file into VBCS → issue-detail page → Code tab.
+
+  REQUIRED PAGE VARIABLES (create in Variables tab before pasting):
+    issueId              Number   null  (Input Parameter — mark as Input Parameter ON)
+    issue                Object   {}    (full IssueDetail type)
+    activeTab            String   "detail"
+    newCommentText       String   ""
+    newCommentVisibility String   "PUBLIC"
+    attachmentList       Array    []
+    commentList          Array    []
+    historyList          Array    []
+    canPropSolution      Boolean  false
+    canSendToRetest      Boolean  false
+    canConfirmResolution Boolean  false
+    canReopenFail        Boolean  false
+    canClose             Boolean  false
+    canEdit              Boolean  false
+    dlgProposeSolOpen    Boolean  false
+    dlgRetestOpen        Boolean  false
+    dlgConfirmOpen       Boolean  false
+    dlgReopenOpen        Boolean  false
+    dlgCloseOpen         Boolean  false
+    dlgResolutionNotes   String   ""
+    dlgFixVersion        String   ""
+    dlgFixEnvironment    String   ""
+    dlgRetestInstructions String  ""
+    dlgRetestAssignedTo  String   ""
+    dlgRetestNotes       String   ""
+    dlgClosureReason     String   ""
+    dlgClosureEvidence   String   ""
+    isTransitioning      Boolean  false
+
+  REQUIRED APPLICATION VARIABLES:
+    lovClosureReason     Array
+    currentUserRole      String
+    currentUserName      String
+-->
+
+<div class="oj-flex oj-flex-wrap oj-sm-flex-direction-column"
+     style="max-width:1100px; padding:16px 24px; margin:0 auto;">
+
+  <!-- ═══════════════════════════════════════
+       BREADCRUMB
+  ═══════════════════════════════════════ -->
+  <nav class="oj-sm-margin-2x-bottom">
+    <oj-breadcrumb>
+      <ul>
+        <li><a href="#" on-click="[[() => $listeners.navigateToList()]]">Segnalazioni</a></li>
+        <li>
+          <a href="#">
+            #<oj-bind-text value="[[$page.variables.issueId]]"></oj-bind-text>
+          </a>
+        </li>
+      </ul>
+    </oj-breadcrumb>
+  </nav>
+
+  <!-- ═══════════════════════════════════════
+       PAGE HEADER: Title + Status chips
+  ═══════════════════════════════════════ -->
+  <div class="oj-sm-margin-4x-bottom">
+    <h1 class="oj-typography-heading-lg" style="margin:0 0 12px 0;">
+      #<oj-bind-text value="[[$page.variables.issueId]]"></oj-bind-text>
+      —
+      <oj-bind-text value="[[$page.variables.issue.title]]"></oj-bind-text>
+    </h1>
+
+    <!-- Status chips row -->
+    <div class="oj-flex oj-sm-align-items-center" style="flex-wrap:wrap; gap:8px;">
+      <span :class="[['uat-pill-status uat-pill-status-' +
+            ($page.variables.issue.status || '').toLowerCase().replace(/_/g,'-')]]">
+        <oj-bind-text value="[[$page.variables.issue.status]]"></oj-bind-text>
+      </span>
+      <span :class="[['uat-chip-severity uat-chip-severity-' +
+            ($page.variables.issue.severity || '').toLowerCase()]]">
+        <oj-bind-text value="[[$page.variables.issue.severity]]"></oj-bind-text>
+      </span>
+      <span class="uat-badge-meta">
+        <oj-bind-text value="[[$page.variables.issue.environment]]"></oj-bind-text>
+      </span>
+      <span class="uat-badge-meta">
+        <oj-bind-text value="[[$page.variables.issue.domainStream]]"></oj-bind-text>
+      </span>
+      <span class="uat-badge-meta">
+        <oj-bind-text value="[[$page.variables.issue.solutionType]]"></oj-bind-text>
+      </span>
+      <oj-bind-if test="[[$page.variables.issue.recordType]]">
+        <span class="uat-badge-meta">
+          <oj-bind-text value="[[$page.variables.issue.recordType]]"></oj-bind-text>
+        </span>
+      </oj-bind-if>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════
+       WORKFLOW ACTION BAR
+       (buttons visible by role + status)
+  ═══════════════════════════════════════ -->
+  <div class="oj-flex oj-sm-align-items-center oj-sm-margin-4x-bottom"
+       style="flex-wrap:wrap; gap:8px; padding:12px 16px;
+              background:var(--oj-panel-bg-color);
+              border-radius:6px; border:1px solid var(--oj-collection-border-color);">
+
+    <span class="oj-typography-body-sm oj-sm-margin-4x-end"
+          style="color:var(--oj-text-color-secondary); min-width:80px;">
+      Azioni:
+    </span>
+
+    <!-- Edit (DRAFT/NEW + own issue) -->
+    <oj-bind-if test="[[$page.variables.canEdit]]">
+      <oj-button chroming="outlined"
+                 on-oj-action="[[() => $listeners.navigateToEdit()]]">
+        <span slot="startIcon" class="oj-ux-ico-edit"></span>
+        Modifica
+      </oj-button>
+    </oj-bind-if>
+
+    <!-- TO_TRIAGE (NEW → TRIAGE) -->
+    <oj-bind-if test="[[($page.variables.issue.status === 'NEW' ||
+                          $page.variables.issue.status === 'WAITING_INFO') &&
+                         ($page.variables.currentUserRole === 'UAT_Triage' ||
+                          $page.variables.currentUserRole === 'UAT_Admin')]]">
+      <oj-button chroming="outlined"
+                 disabled="[[$page.variables.isTransitioning]]"
+                 on-oj-action="[[() => $listeners.transitionDirect('TO_TRIAGE')]]">
+        Prendi in carico (Triage)
+      </oj-button>
+    </oj-bind-if>
+
+    <!-- TO_IN_PROGRESS (TRIAGE → IN_PROGRESS) -->
+    <oj-bind-if test="[[$page.variables.issue.status === 'TRIAGE' &&
+                         ($page.variables.currentUserRole === 'UAT_Triage' ||
+                          $page.variables.currentUserRole === 'UAT_Lead' ||
+                          $page.variables.currentUserRole === 'UAT_Admin')]]">
+      <oj-button chroming="outlined"
+                 disabled="[[$page.variables.isTransitioning]]"
+                 on-oj-action="[[() => $listeners.transitionDirect('TO_IN_PROGRESS')]]">
+        Avvia lavorazione
+      </oj-button>
+    </oj-bind-if>
+
+    <!-- PROPOSE_SOLUTION (IN_PROGRESS → SOLUTION_PROPOSED) -->
+    <oj-bind-if test="[[$page.variables.canPropSolution]]">
+      <oj-button chroming="outlined"
+                 disabled="[[$page.variables.isTransitioning]]"
+                 on-oj-action="[[() => $listeners.openProposeSolutionDlg()]]">
+        <span slot="startIcon" class="oj-ux-ico-checkmark"></span>
+        Proponi soluzione
+      </oj-button>
+    </oj-bind-if>
+
+    <!-- SEND_TO_RETEST (SOLUTION_PROPOSED → RETEST) -->
+    <oj-bind-if test="[[$page.variables.canSendToRetest]]">
+      <oj-button chroming="outlined"
+                 disabled="[[$page.variables.isTransitioning]]"
+                 on-oj-action="[[() => $listeners.openSendToRetestDlg()]]">
+        <span slot="startIcon" class="oj-ux-ico-redo"></span>
+        Invia in re-test
+      </oj-button>
+    </oj-bind-if>
+
+    <!-- CONFIRM_RESOLUTION (RETEST → RESOLVED) -->
+    <oj-bind-if test="[[$page.variables.canConfirmResolution]]">
+      <oj-button chroming="outlined"
+                 disabled="[[$page.variables.isTransitioning]]"
+                 on-oj-action="[[() => $listeners.openConfirmResolutionDlg()]]">
+        <span slot="startIcon" class="oj-ux-ico-check-circle"></span>
+        Conferma risoluzione (PASS)
+      </oj-button>
+    </oj-bind-if>
+
+    <!-- REOPEN_FAIL (RETEST → IN_PROGRESS) -->
+    <oj-bind-if test="[[$page.variables.canReopenFail]]">
+      <oj-button chroming="outlined"
+                 disabled="[[$page.variables.isTransitioning]]"
+                 on-oj-action="[[() => $listeners.openReopenFailDlg()]]">
+        <span slot="startIcon" class="oj-ux-ico-warning-s"></span>
+        Esito negativo / Riapri (FAIL)
+      </oj-button>
+    </oj-bind-if>
+
+    <!-- CLOSE (RESOLVED → CLOSED) -->
+    <oj-bind-if test="[[$page.variables.canClose]]">
+      <oj-button chroming="callToAction"
+                 disabled="[[$page.variables.isTransitioning]]"
+                 on-oj-action="[[() => $listeners.openCloseDlg()]]">
+        <span slot="startIcon" class="oj-ux-ico-lock"></span>
+        Chiudi segnalazione
+      </oj-button>
+    </oj-bind-if>
+
+    <!-- Loading indicator during transition -->
+    <oj-bind-if test="[[$page.variables.isTransitioning]]">
+      <span class="oj-typography-body-sm oj-sm-margin-4x-start"
+            style="color:var(--oj-text-color-secondary);">
+        Transizione in corso...
+      </span>
+    </oj-bind-if>
+
+  </div>
+
+  <!-- ═══════════════════════════════════════
+       TAB BAR
+  ═══════════════════════════════════════ -->
+  <oj-tab-bar id="detailTabs"
+              selection="{{ $page.variables.activeTab }}"
+              display="all"
+              edge="top">
+    <ul>
+      <li id="detail"><a href="#">Dettaglio</a></li>
+      <li id="attachments">
+        <a href="#">
+          Allegati
+          (<oj-bind-text value="[[$page.variables.attachmentList.length]]"></oj-bind-text>)
+        </a>
+      </li>
+      <li id="comments">
+        <a href="#">
+          Commenti
+          (<oj-bind-text value="[[$page.variables.commentList.length]]"></oj-bind-text>)
+        </a>
+      </li>
+      <li id="workflow"><a href="#">Workflow &amp; Audit</a></li>
+    </ul>
+  </oj-tab-bar>
+
+  <!-- ═══════════════════════════════════════
+       TAB CONTENT: DETTAGLIO
+  ═══════════════════════════════════════ -->
+  <oj-bind-if test="[[$page.variables.activeTab === 'detail']]">
+    <div class="oj-panel oj-sm-padding-4x oj-sm-margin-4x-top">
+
+      <h3 class="oj-typography-subheading-sm oj-sm-margin-4x-bottom"
+          style="color:var(--oj-text-color-secondary); text-transform:uppercase;
+                 letter-spacing:.05em; font-size:.75rem;">
+        Contesto
+      </h3>
+      <oj-form-layout max-columns="3" label-edge="top" readonly="true"
+                      class="oj-sm-margin-4x-bottom">
+        <oj-input-text label-hint="Tipo soluzione"      value="[[$page.variables.issue.solutionType]]"/>
+        <oj-input-text label-hint="Applicazione/Modulo" value="[[$page.variables.issue.applicationModule]]"/>
+        <oj-input-text label-hint="Ambiente"            value="[[$page.variables.issue.environment]]"/>
+        <oj-input-text label-hint="Domain/Stream"       value="[[$page.variables.issue.domainStream]]"/>
+        <oj-input-text label-hint="Use Case"            value="[[$page.variables.issue.useCaseCode]]"/>
+        <oj-input-text label-hint="URL/Pagina"          value="[[$page.variables.issue.pageUrl]]"/>
+        <oj-bind-if test="[[$page.variables.issue.solutionType === 'SAAS']]">
+          <oj-input-text label-hint="Tenant/Pod"        value="[[$page.variables.issue.tenantPod]]"/>
+        </oj-bind-if>
+        <oj-bind-if test="[[$page.variables.issue.solutionType === 'PAAS']]">
+          <oj-input-text label-hint="App Version"       value="[[$page.variables.issue.appVersion]]"/>
+        </oj-bind-if>
+        <oj-input-text label-hint="Test Case ID"        value="[[$page.variables.issue.testCaseId]]"/>
+        <oj-input-text label-hint="Passo UAT"           value="[[$page.variables.issue.uatStepRef]]"/>
+      </oj-form-layout>
+
+      <h3 class="oj-typography-subheading-sm oj-sm-margin-4x-bottom"
+          style="color:var(--oj-text-color-secondary); text-transform:uppercase;
+                 letter-spacing:.05em; font-size:.75rem;">
+        Descrizione
+      </h3>
+      <oj-form-layout max-columns="4" label-edge="top" readonly="true"
+                      class="oj-sm-margin-4x-bottom">
+        <oj-input-text label-hint="Tipo record"  value="[[$page.variables.issue.recordType]]"/>
+        <oj-input-text label-hint="Severità"     value="[[$page.variables.issue.severity]]"/>
+        <oj-input-text label-hint="Priorità"     value="[[$page.variables.issue.priority]]"/>
+        <oj-input-text label-hint="Frequenza"    value="[[$page.variables.issue.frequency]]"/>
+        <oj-input-text label-hint="Impatti"      value="[[$page.variables.issue.impactFlags]]"/>
+        <oj-input-text label-hint="Componente"   value="[[$page.variables.issue.component]]"/>
+        <oj-input-text label-hint="Assegnatario" value="[[$page.variables.issue.assignee]]"/>
+        <oj-input-text label-hint="Target release" value="[[$page.variables.issue.targetRelease]]"/>
+      </oj-form-layout>
+
+      <oj-form-layout max-columns="1" label-edge="top" readonly="true">
+        <oj-text-area label-hint="Comportamento atteso"    value="[[$page.variables.issue.expectedBehavior]]"    rows="4"/>
+        <oj-text-area label-hint="Comportamento osservato" value="[[$page.variables.issue.actualBehavior]]"      rows="4"/>
+        <oj-text-area label-hint="Messaggio errore"        value="[[$page.variables.issue.errorMessage]]"        rows="3"/>
+        <oj-text-area label-hint="Prerequisiti"            value="[[$page.variables.issue.prerequisites]]"       rows="3"/>
+        <oj-text-area label-hint="Passi per riprodurre"    value="[[$page.variables.issue.stepsToReproduce]]"    rows="5"/>
+        <oj-bind-if test="[[$page.variables.issue.reproducibleYn === 'N']]">
+          <oj-text-area label-hint="Note aggiuntive"       value="[[$page.variables.issue.notes]]"               rows="3"/>
+        </oj-bind-if>
+      </oj-form-layout>
+
+      <div class="oj-sm-margin-4x-top"
+           style="padding-top:12px; border-top:1px solid var(--oj-collection-border-color);">
+        <span class="oj-typography-body-xs" style="color:var(--oj-text-color-secondary);">
+          Creato da <strong><oj-bind-text value="[[$page.variables.issue.createdBy]]"></oj-bind-text></strong>
+          il <oj-bind-text value="[[$page.variables.issue.createdOn ? new Date($page.variables.issue.createdOn).toLocaleString('it-IT') : '']]"></oj-bind-text>
+          — Aggiornato il <oj-bind-text value="[[$page.variables.issue.updatedOn ? new Date($page.variables.issue.updatedOn).toLocaleString('it-IT') : '']]"></oj-bind-text>
+        </span>
+      </div>
+    </div>
+  </oj-bind-if>
+
+  <!-- ═══════════════════════════════════════
+       TAB CONTENT: ALLEGATI
+  ═══════════════════════════════════════ -->
+  <oj-bind-if test="[[$page.variables.activeTab === 'attachments']]">
+    <div class="oj-panel oj-sm-padding-4x oj-sm-margin-4x-top">
+
+      <!-- Upload button (hidden for CLOSED) -->
+      <oj-bind-if test="[[$page.variables.issue.status !== 'CLOSED' &&
+                           $page.variables.issue.status !== 'RESOLVED']]">
+        <div class="oj-sm-margin-4x-bottom">
+          <oj-file-picker id="detailAttachPicker"
+                          selection-mode="multiple"
+                          accept="image/*,application/pdf,text/plain,.log,.xlsx,.docx"
+                          on-oj-before-select="[[() => $listeners.uploadAttachment($event)]]">
+            <div slot="trigger">
+              <oj-button chroming="outlined">
+                <span slot="startIcon" class="oj-ux-ico-attach"></span>
+                Aggiungi allegato
+              </oj-button>
+            </div>
+          </oj-file-picker>
+        </div>
+      </oj-bind-if>
+
+      <!-- Attachments list -->
+      <oj-bind-if test="[[$page.variables.attachmentList.length === 0]]">
+        <div class="oj-sm-padding-8x" style="text-align:center;
+             color:var(--oj-text-color-secondary);">
+          <span class="oj-ux-ico-attach" style="font-size:2rem; display:block;
+                margin-bottom:8px;"></span>
+          Nessun allegato
+        </div>
+      </oj-bind-if>
+
+      <oj-list-view id="attachmentListView"
+                    data="[[$page.variables.attachmentList]]"
+                    aria-label="Allegati">
+        <template slot="itemTemplate" data-oj-as="item">
+          <oj-list-item-layout>
+            <span class="oj-ux-ico-document"
+                  style="font-size:1.5rem; color:var(--oj-brand-color-60);
+                         margin-right:12px;"></span>
+            <div class="oj-flex oj-sm-flex-direction-column" style="flex:1;">
+              <span class="oj-typography-body-sm" style="font-weight:600;">
+                <oj-bind-text value="[[item.data.fileName]]"></oj-bind-text>
+              </span>
+              <span class="oj-typography-body-xs"
+                    style="color:var(--oj-text-color-secondary);">
+                <oj-bind-text value="[[item.data.mimeType]]"></oj-bind-text>
+                —
+                <oj-bind-text value="[[Math.round(item.data.fileSize/1024) + ' KB']]"></oj-bind-text>
+                — Caricato da
+                <oj-bind-text value="[[item.data.uploadedBy]]"></oj-bind-text>
+                il
+                <oj-bind-text value="[[item.data.uploadedOn ? new Date(item.data.uploadedOn).toLocaleDateString('it-IT') : '']]"></oj-bind-text>
+              </span>
+            </div>
+            <oj-button slot="action"
+                       chroming="ghost"
+                       on-oj-action="[[() => $listeners.downloadAttachment(item.data.attachmentId, item.data.fileName, item.data.mimeType)]]">
+              <span slot="startIcon" class="oj-ux-ico-download"></span>
+              Scarica
+            </oj-button>
+          </oj-list-item-layout>
+        </template>
+      </oj-list-view>
+
+    </div>
+  </oj-bind-if>
+
+  <!-- ═══════════════════════════════════════
+       TAB CONTENT: COMMENTI
+  ═══════════════════════════════════════ -->
+  <oj-bind-if test="[[$page.variables.activeTab === 'comments']]">
+    <div class="oj-panel oj-sm-padding-4x oj-sm-margin-4x-top">
+
+      <!-- Comments list -->
+      <oj-bind-if test="[[$page.variables.commentList.length === 0]]">
+        <div class="oj-sm-padding-8x" style="text-align:center;
+             color:var(--oj-text-color-secondary);">
+          Nessun commento ancora.
+        </div>
+      </oj-bind-if>
+
+      <oj-list-view id="commentListView"
+                    data="[[$page.variables.commentList]]"
+                    aria-label="Commenti"
+                    class="oj-sm-margin-4x-bottom">
+        <template slot="itemTemplate" data-oj-as="item">
+          <oj-list-item-layout>
+            <div class="oj-flex" style="align-items:flex-start; width:100%;">
+              <oj-avatar size="sm"
+                         initials="[[item.data.commentBy ? item.data.commentBy.charAt(0).toUpperCase() : 'S']]"
+                         class="oj-sm-margin-4x-end"
+                         style="flex-shrink:0;">
+              </oj-avatar>
+              <div style="flex:1;">
+                <div class="oj-flex oj-sm-align-items-center oj-sm-margin-2x-bottom">
+                  <strong class="oj-typography-body-sm oj-sm-margin-2x-end">
+                    <oj-bind-text value="[[item.data.commentBy]]"></oj-bind-text>
+                  </strong>
+                  <span class="oj-typography-body-xs"
+                        style="color:var(--oj-text-color-secondary);">
+                    <oj-bind-text value="[[item.data.commentOn ? new Date(item.data.commentOn).toLocaleString('it-IT') : '']]"></oj-bind-text>
+                  </span>
+                  <!-- INTERNAL badge -->
+                  <oj-bind-if test="[[item.data.visibility === 'INTERNAL']]">
+                    <span class="oj-sm-margin-4x-start"
+                          style="font-size:0.7rem; padding:1px 6px; border-radius:3px;
+                                 background:#495057; color:#fff;">
+                      INTERNO
+                    </span>
+                  </oj-bind-if>
+                </div>
+                <p class="oj-typography-body-sm" style="margin:0; white-space:pre-wrap;">
+                  <oj-bind-text value="[[item.data.commentText]]"></oj-bind-text>
+                </p>
+              </div>
+            </div>
+          </oj-list-item-layout>
+        </template>
+      </oj-list-view>
+
+      <!-- Add comment form -->
+      <div style="border-top:1px solid var(--oj-collection-border-color);
+                  padding-top:16px;">
+        <h4 class="oj-typography-subheading-sm oj-sm-margin-2x-bottom">
+          Aggiungi commento
+        </h4>
+        <oj-form-layout max-columns="1" label-edge="top">
+          <oj-text-area id="newCommentText"
+                        label-hint="Testo commento"
+                        value="{{ $page.variables.newCommentText }}"
+                        rows="3"
+                        placeholder="Scrivi un commento...">
+          </oj-text-area>
+        </oj-form-layout>
+        <div class="oj-flex oj-sm-align-items-center oj-sm-margin-2x-top">
+          <oj-select-single id="newCommentVisibility"
+                            label-hint="Visibilità"
+                            value="{{ $page.variables.newCommentVisibility }}"
+                            style="width:160px; margin-right:12px;">
+            <oj-option value="PUBLIC">Pubblico</oj-option>
+            <oj-option value="INTERNAL">Interno</oj-option>
+          </oj-select-single>
+          <oj-button chroming="callToAction"
+                     on-oj-action="[[() => $listeners.addComment()]]">
+            Aggiungi
+          </oj-button>
+        </div>
+      </div>
+
+    </div>
+  </oj-bind-if>
+
+  <!-- ═══════════════════════════════════════
+       TAB CONTENT: WORKFLOW & AUDIT
+  ═══════════════════════════════════════ -->
+  <oj-bind-if test="[[$page.variables.activeTab === 'workflow']]">
+    <div class="oj-sm-margin-4x-top">
+
+      <!-- Solution proposed card -->
+      <oj-bind-if test="[[['SOLUTION_PROPOSED','RETEST','RESOLVED','CLOSED'].indexOf($page.variables.issue.status) >= 0]]">
+        <oj-collapsible expanded="true" class="oj-sm-margin-4x-bottom">
+          <h3 slot="header" class="oj-typography-subheading-md" style="margin:0;">
+            Soluzione proposta
+          </h3>
+          <div class="oj-panel oj-sm-padding-4x">
+            <oj-form-layout max-columns="2" label-edge="top" readonly="true">
+              <oj-input-text label-hint="Fix Version"   value="[[$page.variables.issue.fixVersion]]"/>
+              <oj-input-text label-hint="Fix Ambiente"  value="[[$page.variables.issue.fixEnvironment]]"/>
+            </oj-form-layout>
+            <oj-form-layout max-columns="1" label-edge="top" readonly="true">
+              <oj-text-area label-hint="Note risoluzione"
+                            value="[[$page.variables.issue.resolutionNotes]]"
+                            rows="4"/>
+            </oj-form-layout>
+          </div>
+        </oj-collapsible>
+      </oj-bind-if>
+
+      <!-- Retest card -->
+      <oj-bind-if test="[[['RETEST','RESOLVED','CLOSED'].indexOf($page.variables.issue.status) >= 0]]">
+        <oj-collapsible expanded="true" class="oj-sm-margin-4x-bottom">
+          <h3 slot="header" class="oj-typography-subheading-md" style="margin:0;">
+            Re-test
+          </h3>
+          <div class="oj-panel oj-sm-padding-4x">
+            <oj-form-layout max-columns="2" label-edge="top" readonly="true">
+              <oj-input-text label-hint="Assegnato a"
+                             value="[[$page.variables.issue.retestAssignedTo]]"/>
+              <oj-input-text label-hint="Esito"
+                             value="[[$page.variables.issue.retestOutcome]]"/>
+            </oj-form-layout>
+            <oj-form-layout max-columns="1" label-edge="top" readonly="true">
+              <oj-text-area label-hint="Istruzioni re-test"
+                            value="[[$page.variables.issue.retestInstructions]]"
+                            rows="3"/>
+              <oj-text-area label-hint="Note re-test"
+                            value="[[$page.variables.issue.retestNotes]]"
+                            rows="3"/>
+            </oj-form-layout>
+          </div>
+        </oj-collapsible>
+      </oj-bind-if>
+
+      <!-- Closure card -->
+      <oj-bind-if test="[[$page.variables.issue.status === 'CLOSED']]">
+        <oj-collapsible expanded="true" class="oj-sm-margin-4x-bottom">
+          <h3 slot="header" class="oj-typography-subheading-md" style="margin:0;">
+            Chiusura
+          </h3>
+          <div class="oj-panel oj-sm-padding-4x">
+            <oj-form-layout max-columns="2" label-edge="top" readonly="true">
+              <oj-input-text label-hint="Motivo chiusura"
+                             value="[[$page.variables.issue.closureReason]]"/>
+              <oj-input-text label-hint="Chiuso da"
+                             value="[[$page.variables.issue.closedBy]]"/>
+              <oj-input-text label-hint="Chiuso il"
+                             value="[[$page.variables.issue.closedOn ? new Date($page.variables.issue.closedOn).toLocaleString('it-IT') : '']]"/>
+              <oj-input-text label-hint="Link evidenza"
+                             value="[[$page.variables.issue.closureEvidenceLink]]"/>
+            </oj-form-layout>
+          </div>
+        </oj-collapsible>
+      </oj-bind-if>
+
+      <!-- Status history timeline -->
+      <oj-collapsible expanded="true">
+        <h3 slot="header" class="oj-typography-subheading-md" style="margin:0;">
+          Storico stati
+        </h3>
+        <div class="oj-panel oj-sm-padding-4x">
+          <oj-bind-if test="[[$page.variables.historyList.length === 0]]">
+            <p style="color:var(--oj-text-color-secondary);">Nessuna transizione registrata.</p>
+          </oj-bind-if>
+          <oj-list-view id="historyListView"
+                        data="[[$page.variables.historyList]]"
+                        aria-label="Storico stati">
+            <template slot="itemTemplate" data-oj-as="item">
+              <oj-list-item-layout>
+                <div class="oj-flex oj-sm-align-items-center" style="width:100%; gap:12px;">
+                  <span class="oj-typography-body-xs"
+                        style="color:var(--oj-text-color-secondary); min-width:140px;">
+                    <oj-bind-text value="[[item.data.changedOn ? new Date(item.data.changedOn).toLocaleString('it-IT') : '']]">
+                    </oj-bind-text>
+                  </span>
+                  <div class="oj-flex oj-sm-align-items-center" style="gap:6px;">
+                    <oj-bind-if test="[[item.data.oldStatus]]">
+                      <span :class="[['uat-pill-status uat-pill-status-' + (item.data.oldStatus || '').toLowerCase().replace(/_/g,'-')]]" style="font-size:0.72rem;">
+                        <oj-bind-text value="[[item.data.oldStatus]]"></oj-bind-text>
+                      </span>
+                      <span style="color:var(--oj-text-color-secondary);">→</span>
+                    </oj-bind-if>
+                    <span :class="[['uat-pill-status uat-pill-status-' + (item.data.newStatus || '').toLowerCase().replace(/_/g,'-')]]" style="font-size:0.72rem;">
+                      <oj-bind-text value="[[item.data.newStatus]]"></oj-bind-text>
+                    </span>
+                  </div>
+                  <span class="oj-typography-body-xs" style="font-weight:600;">
+                    <oj-bind-text value="[[item.data.changedBy]]"></oj-bind-text>
+                  </span>
+                  <oj-bind-if test="[[item.data.changeNote]]">
+                    <span class="oj-typography-body-xs"
+                          style="color:var(--oj-text-color-secondary);">
+                      — <oj-bind-text value="[[item.data.changeNote]]"></oj-bind-text>
+                    </span>
+                  </oj-bind-if>
+                </div>
+              </oj-list-item-layout>
+            </template>
+          </oj-list-view>
+        </div>
+      </oj-collapsible>
+
+    </div>
+  </oj-bind-if>
+
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     DIALOGS
+═══════════════════════════════════════════════════ -->
+
+<!-- Dialog: Proponi soluzione -->
+<oj-dialog id="dlgProposeSolution"
+           dialog-title="Proponi soluzione"
+           initial-visibility="hide"
+           :opened="[[$page.variables.dlgProposeSolOpen]]"
+           cancel-behavior="icon"
+           on-oj-close="[[() => $listeners.closeDlg('ProposeSol')]]">
+  <div slot="body">
+    <oj-form-layout max-columns="1" label-edge="top">
+      <oj-text-area id="dlgResNotes"
+                    label-hint="Note risoluzione *"
+                    value="{{ $page.variables.dlgResolutionNotes }}"
+                    required="true"
+                    rows="5"
+                    placeholder="Descrivere la soluzione applicata">
+      </oj-text-area>
+      <oj-input-text id="dlgFixVer"
+                     label-hint="Fix Version"
+                     value="{{ $page.variables.dlgFixVersion }}"
+                     :required="[[$page.variables.issue.solutionType === 'PAAS']]"
+                     placeholder="es. 23.4.1">
+      </oj-input-text>
+      <oj-input-text id="dlgFixEnv"
+                     label-hint="Fix Ambiente"
+                     value="{{ $page.variables.dlgFixEnvironment }}"
+                     placeholder="es. SVI">
+      </oj-input-text>
+    </oj-form-layout>
+  </div>
+  <div slot="footer">
+    <oj-button chroming="callToAction"
+               on-oj-action="[[() => $listeners.confirmProposeSolution()]]">
+      Conferma
+    </oj-button>
+    <oj-button chroming="outlined"
+               on-oj-action="[[() => $listeners.closeDlg('ProposeSol')]]">
+      Annulla
+    </oj-button>
+  </div>
+</oj-dialog>
+
+<!-- Dialog: Invia in re-test -->
+<oj-dialog id="dlgSendRetest"
+           dialog-title="Invia in re-test"
+           initial-visibility="hide"
+           :opened="[[$page.variables.dlgRetestOpen]]"
+           cancel-behavior="icon"
+           on-oj-close="[[() => $listeners.closeDlg('Retest')]]">
+  <div slot="body">
+    <oj-form-layout max-columns="1" label-edge="top">
+      <oj-input-text id="dlgRetestAssignee"
+                     label-hint="Tester assegnato"
+                     value="{{ $page.variables.dlgRetestAssignedTo }}"
+                     readonly="true"
+                     helper-text="Determinato automaticamente dal use case associato">
+      </oj-input-text>
+      <oj-text-area id="dlgRetestInstr"
+                    label-hint="Istruzioni re-test"
+                    value="{{ $page.variables.dlgRetestInstructions }}"
+                    rows="4"
+                    placeholder="Istruzioni per il tester (opzionale)">
+      </oj-text-area>
+    </oj-form-layout>
+  </div>
+  <div slot="footer">
+    <oj-button chroming="callToAction"
+               on-oj-action="[[() => $listeners.confirmSendToRetest()]]">
+      Invia in re-test
+    </oj-button>
+    <oj-button chroming="outlined"
+               on-oj-action="[[() => $listeners.closeDlg('Retest')]]">
+      Annulla
+    </oj-button>
+  </div>
+</oj-dialog>
+
+<!-- Dialog: Conferma risoluzione (PASS) -->
+<oj-dialog id="dlgConfirmRes"
+           dialog-title="Conferma risoluzione — PASS"
+           initial-visibility="hide"
+           :opened="[[$page.variables.dlgConfirmOpen]]"
+           cancel-behavior="icon"
+           on-oj-close="[[() => $listeners.closeDlg('Confirm')]]">
+  <div slot="body">
+    <oj-form-layout max-columns="1" label-edge="top">
+      <oj-text-area id="dlgConfirmNotes"
+                    label-hint="Note re-test"
+                    value="{{ $page.variables.dlgRetestNotes }}"
+                    rows="4"
+                    placeholder="Annotazioni sull'esito positivo del re-test">
+      </oj-text-area>
+    </oj-form-layout>
+  </div>
+  <div slot="footer">
+    <oj-button chroming="callToAction"
+               on-oj-action="[[() => $listeners.confirmResolution()]]">
+      Conferma risoluzione (PASS)
+    </oj-button>
+    <oj-button chroming="outlined"
+               on-oj-action="[[() => $listeners.closeDlg('Confirm')]]">
+      Annulla
+    </oj-button>
+  </div>
+</oj-dialog>
+
+<!-- Dialog: Esito negativo / Riapri (FAIL) -->
+<oj-dialog id="dlgReopenFail"
+           dialog-title="Esito negativo — FAIL"
+           initial-visibility="hide"
+           :opened="[[$page.variables.dlgReopenOpen]]"
+           cancel-behavior="icon"
+           on-oj-close="[[() => $listeners.closeDlg('Reopen')]]">
+  <div slot="body">
+    <oj-form-layout max-columns="1" label-edge="top">
+      <oj-text-area id="dlgReopenNotes"
+                    label-hint="Note esito negativo *"
+                    value="{{ $page.variables.dlgRetestNotes }}"
+                    required="true"
+                    rows="4"
+                    placeholder="Obbligatorio: descrivere perché il re-test ha fallito">
+      </oj-text-area>
+    </oj-form-layout>
+  </div>
+  <div slot="footer">
+    <oj-button chroming="danger"
+               on-oj-action="[[() => $listeners.confirmReopenFail()]]">
+      Riapri (FAIL)
+    </oj-button>
+    <oj-button chroming="outlined"
+               on-oj-action="[[() => $listeners.closeDlg('Reopen')]]">
+      Annulla
+    </oj-button>
+  </div>
+</oj-dialog>
+
+<!-- Dialog: Chiudi segnalazione -->
+<oj-dialog id="dlgClose"
+           dialog-title="Chiudi segnalazione"
+           initial-visibility="hide"
+           :opened="[[$page.variables.dlgCloseOpen]]"
+           cancel-behavior="icon"
+           on-oj-close="[[() => $listeners.closeDlg('Close')]]">
+  <div slot="body">
+    <oj-form-layout max-columns="1" label-edge="top">
+      <oj-select-single id="dlgCloseReason"
+                        label-hint="Motivo chiusura *"
+                        data="[[$application.variables.lovClosureReason]]"
+                        item-text="label"
+                        value="{{ $page.variables.dlgClosureReason }}"
+                        required="true"
+                        placeholder="Seleziona motivo">
+      </oj-select-single>
+      <oj-input-text id="dlgCloseEvidence"
+                     label-hint="Link evidenza"
+                     value="{{ $page.variables.dlgClosureEvidence }}"
+                     placeholder="URL documento o ticket di chiusura (opzionale)">
+      </oj-input-text>
+    </oj-form-layout>
+  </div>
+  <div slot="footer">
+    <oj-button chroming="callToAction"
+               on-oj-action="[[() => $listeners.confirmClose()]]">
+      Chiudi segnalazione
+    </oj-button>
+    <oj-button chroming="outlined"
+               on-oj-action="[[() => $listeners.closeDlg('Close')]]">
+      Annulla
+    </oj-button>
+  </div>
+</oj-dialog>
+
+<!-- ═══════════════════════════════════════════════════
+     SHARED STYLES (move to app.css after testing)
+═══════════════════════════════════════════════════ -->
+<style>
+  .uat-chip-severity {
+    display:inline-block; padding:2px 10px; border-radius:12px;
+    font-size:0.78rem; font-weight:600; white-space:nowrap;
+  }
+  .uat-chip-severity-blocker { background:#dc3545; color:#fff; }
+  .uat-chip-severity-high    { background:#fd7e14; color:#fff; }
+  .uat-chip-severity-medium  { background:#ffc107; color:#212529; }
+  .uat-chip-severity-low     { background:#6c757d; color:#fff; }
+
+  .uat-pill-status {
+    display:inline-block; padding:3px 10px; border-radius:20px;
+    font-size:0.78rem; font-weight:500; white-space:nowrap;
+  }
+  .uat-pill-status-draft              { background:#e9ecef; color:#495057; }
+  .uat-pill-status-new                { background:#0d6efd; color:#fff; }
+  .uat-pill-status-triage             { background:#6610f2; color:#fff; }
+  .uat-pill-status-in-progress        { background:#0dcaf0; color:#212529; }
+  .uat-pill-status-solution-proposed  { background:#ffc107; color:#212529; }
+  .uat-pill-status-retest             { background:#6f42c1; color:#fff; }
+  .uat-pill-status-resolved           { background:#198754; color:#fff; }
+  .uat-pill-status-closed             { background:#6c757d; color:#fff; }
+  .uat-pill-status-waiting-info       { background:#fd7e14; color:#fff; }
+  .uat-pill-status-not-reproducible   { background:#495057; color:#fff; }
+  .uat-pill-status-duplicate          { background:#495057; color:#fff; }
+  .uat-pill-status-rejected           { background:#842029; color:#fff; }
+
+  .uat-badge-meta {
+    display:inline-block; padding:2px 8px; border-radius:4px;
+    background:var(--oj-panel-bg-color);
+    border:1px solid var(--oj-collection-border-color);
+    font-size:0.78rem; color:var(--oj-text-color-secondary);
+  }
+
+  .uat-badge-stream {
+    display:inline-block; padding:2px 8px; border-radius:4px;
+    background:#e7f0fb; color:#1a56db;
+    font-size:0.78rem; font-weight:500;
+  }
+</style>
