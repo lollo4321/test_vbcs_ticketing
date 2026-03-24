@@ -440,3 +440,98 @@ All action chains use standard VBCS notification actions:
   displayMode: "sticky"
 }
 ```
+
+---
+
+## 6. Implementazione JavaScript — VBCS Action Chain API
+
+Tutti i listener in `vbcs/listener/` sono stati implementati come **VBCS Action Chains** usando
+l'API standard `vb/action/actionChain` + `vb/action/actions`.
+
+### Pattern di base
+
+```javascript
+define([
+  'vb/action/actionChain',
+  'vb/action/actions'
+], function (ActionChain, Actions) {
+  'use strict';
+
+  class MyChain extends ActionChain {
+    async run(context, { /* params destructured */ }) {
+      // context.$page.variables.xxx  — accesso diretto alle variabili
+      // await Actions.<action>(context, { ... })
+    }
+  }
+
+  return MyChain;
+});
+```
+
+### Actions API utilizzate
+
+| Action                              | Uso                                                      |
+|--------------------------------------|----------------------------------------------------------|
+| `Actions.navigateToPage(ctx, {page, params})` | Navigazione tra pagine                        |
+| `Actions.assignVariable(ctx, {variable, value})` | Assegnazione variabili pagina/app         |
+| `Actions.fireCustomEvent(ctx, {name})`         | Evento custom (refreshIssueTable, reloadDetail) |
+| `Actions.fireNotificationEvent(ctx, {summary, type, displayMode})` | Toast notification  |
+| `Actions.callRest(ctx, {endpoint, uriParams, body, headers})`     | Chiamata REST        |
+
+### Mappatura file → Action Chain ID
+
+#### Issue List Page (issue-list-page)
+
+| File                    | Chain ID                    | Parametri              |
+|-------------------------|-----------------------------|------------------------|
+| navigateToCreate.js     | ac_list_navigateToCreate    | —                      |
+| navigateToDetail.js     | ac_list_navigateToDetail    | issueId                |
+| onFilterChange.js       | ac_list_onFilterChange      | —                      |
+| onSearchChange.js       | ac_list_onSearchChange      | —                      |
+| resetFilters.js         | ac_list_resetFilters        | —                      |
+| onTabChange.js          | ac_list_onTabChange         | —                      |
+| onTableSort.js          | ac_list_onTableSort         | event                  |
+| onRowMenuAction.js      | ac_list_onRowMenuAction     | event, cellData        |
+| onPageChange.js         | ac_list_onPageChange        | —                      |
+| exportCsv.js            | ac_list_exportCsv           | —                      |
+
+#### Issue Create/Edit Page (issue-create-page)
+
+| File                        | Chain ID                          | Parametri        |
+|-----------------------------|-----------------------------------|------------------|
+| navigateToList.js           | ac_navigateToList                 | —                |
+| onSolutionTypeChange.js     | ac_create_onSolutionTypeChange    | —                |
+| onDomainStreamChange.js     | ac_create_onDomainStreamChange    | —                |
+| onSeverityChange.js         | ac_create_onSeverityChange        | —                |
+| onReproducibleChange.js     | ac_create_onReproducibleChange    | —                |
+| onFilesSelected.js          | ac_create_onFilesSelected         | event            |
+| removePendingAttachment.js  | ac_create_removePendingAttachment | index            |
+| saveDraft.js                | ac_create_saveDraft               | —                |
+| submitIssue.js              | ac_create_submitIssue             | —                |
+
+#### Issue Detail Page (issue-detail-page)
+
+| File                        | Chain ID                             | Parametri                          |
+|-----------------------------|--------------------------------------|------------------------------------|
+| navigateToEdit.js           | ac_detail_navigateToEdit             | —                                  |
+| transitionDirect.js         | ac_detail_transitionDirect           | action                             |
+| openProposeSolutionDlg.js   | ac_detail_openProposeSolutionDlg     | —                                  |
+| openSendToRetestDlg.js      | ac_detail_openSendToRetestDlg        | —                                  |
+| openConfirmResolutionDlg.js | ac_detail_openConfirmResolutionDlg   | —                                  |
+| openReopenFailDlg.js        | ac_detail_openReopenFailDlg          | —                                  |
+| openCloseDlg.js             | ac_detail_openCloseDlg               | —                                  |
+| closeDlg.js                 | ac_detail_closeDlg                   | dialogId                           |
+| confirmProposeSolution.js   | ac_detail_confirmProposeSolution     | —                                  |
+| confirmSendToRetest.js      | ac_detail_confirmSendToRetest        | —                                  |
+| confirmResolution.js        | ac_detail_confirmResolution          | —                                  |
+| confirmReopenFail.js        | ac_detail_confirmReopenFail          | —                                  |
+| confirmClose.js             | ac_detail_confirmClose               | —                                  |
+| uploadAttachment.js         | ac_detail_uploadAttachment           | event                              |
+| downloadAttachment.js       | ac_detail_downloadAttachment         | attachmentId, fileName, mimeType   |
+| addComment.js               | ac_detail_addComment                 | —                                  |
+
+### Compatibilità HTML
+
+I binding HTML (`$listeners.xxx()`) restano invariati — in VBCS le action chain
+esportate come moduli AMD vengono automaticamente risolte dal framework tramite lo
+stesso meccanismo `$listeners`. Nessuna modifica richiesta ai file HTML.

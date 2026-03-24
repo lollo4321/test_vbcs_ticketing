@@ -1,20 +1,29 @@
 /**
- * navigateToEdit.js
+ * ac_detail_navigateToEdit.js
  * Page: issue-detail-page
  *
  * Navigates to the issue-create page in edit mode for the current issue.
  *
- * VBCS Listener binding:
+ * VBCS Action Chain binding:
  *   on-oj-action="[[() => $listeners.navigateToEdit()]]"
  */
-define([], function () {
+define([
+  'vb/action/actionChain',
+  'vb/action/actions'
+], function (ActionChain, Actions) {
   'use strict';
 
-  var listener = function (context) {
-    var page = context.getPage();
-    var issueId = page.getVariable('issueId').getValue();
-    page.navigateToPage('issue-create', { issueId: issueId });
-  };
+  class NavigateToEditChain extends ActionChain {
+    async run(context) {
+      const { $page } = context;
+      const issueId = $page.variables.issueId;
 
-  return listener;
+      await Actions.navigateToPage(context, {
+        page: 'issue-create',
+        params: { issueId: issueId }
+      });
+    }
+  }
+
+  return NavigateToEditChain;
 });

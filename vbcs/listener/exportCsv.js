@@ -1,14 +1,17 @@
 /**
- * exportCsv.js
+ * ac_list_exportCsv.js
  * Page: issue-list-page
  *
  * Fetches all issues matching the current filters (up to 1000) and triggers
  * a client-side CSV download.
  *
- * VBCS Listener binding:
+ * VBCS Action Chain binding:
  *   on-oj-action="[[() => $listeners.exportCsv()]]"
  */
-define([], function () {
+define([
+  'vb/action/actionChain',
+  'vb/action/actions'
+], function (ActionChain, Actions) {
   'use strict';
 
   /**
@@ -23,7 +26,6 @@ define([], function () {
     items.forEach(function (row) {
       var values = headers.map(function (h) {
         var val = row[h] == null ? '' : String(row[h]);
-        // Escape quotes and wrap in quotes if the value contains comma, quote, or newline
         if (val.indexOf(',') >= 0 || val.indexOf('"') >= 0 || val.indexOf('\n') >= 0) {
           val = '"' + val.replace(/"/g, '""') + '"';
         }
@@ -49,37 +51,44 @@ define([], function () {
     URL.revokeObjectURL(url);
   }
 
-  var listener = function (context) {
-    var page = context.getPage();
-    var filterDomainStream = page.getVariable('filterDomainStream').getValue();
-    var filterEnvironment = page.getVariable('filterEnvironment').getValue();
-    var filterSolutionType = page.getVariable('filterSolutionType').getValue();
-    var filterStatus = page.getVariable('filterStatus').getValue();
-    var filterSeverity = page.getVariable('filterSeverity').getValue();
-    var filterQ = page.getVariable('filterQ').getValue();
+  class ExportCsvChain extends ActionChain {
+    async run(context) {
+      const { $page } = context;
 
-    var params = { pageSize: 1000 };
-    if (filterDomainStream) { params.domainStream = filterDomainStream; }
-    if (filterEnvironment) { params.environment = filterEnvironment; }
-    if (filterSolutionType) { params.solutionType = filterSolutionType; }
-    if (filterStatus) { params.status = filterStatus; }
-    if (filterSeverity) { params.severity = filterSeverity; }
-    if (filterQ) { params.q = filterQ; }
+      const filterDomainStream = $page.variables.filterDomainStream;
+      const filterEnvironment = $page.variables.filterEnvironment;
+      const filterSolutionType = $page.variables.filterSolutionType;
+      const filterStatus = $page.variables.filterStatus;
+      const filterSeverity = $page.variables.filterSeverity;
+      const filterQ = $page.variables.filterQ;
 
-    return context.getRestHelper()
-      .callRestEndpoint('uatIssuesApi', 'getIssues', params)
-      .then(function (response) {
-        var items = response.body.items || [];
-        var csv = toCsv(items);
-        var timestamp = new Date().toISOString().slice(0, 10);
+      const params = { pageSize: 1000 };
+      if (filterDomainStream) { params.domainStream = filterDomainStream; }
+      if (filterEnvironment) { params.environment = filterEnvironment; }
+      if (filterSolutionType) { params.solutionType = filterSolutionType; }
+      if (filterStatus) { params.status = filterStatus; }
+      if (filterSeverity) { params.severity = filterSeverity; }
+      if (filterQ) { params.q = filterQ; }
+
+      try {
+        const response = await Actions.callRest(context, {
+          endpoint: 'uatIssuesApi/getIssues',
+          uriParams: params
+        });
+
+        const items = response.body.items || [];
+        const csv = toCsv(items);
+        const timestamp = new Date().toISOString().slice(0, 10);
         triggerDownload(csv, 'segnalazioni_' + timestamp + '.csv');
-      })
-      .catch(function (error) {
-        context.getNotificationHelper().showNotification(
-          'Errore durante l\'esportazione CSV: ' + (error.message || error), 'error'
-        );
-      });
-  };
+      } catch (error) {
+        await Actions.fireNotificationEvent(context, {
+          summary: 'Errore durante l\'esportazione CSV: ' + (error.message || error),
+          type: 'error',
+          displayMode: 'persist'
+        });
+      }
+    }
+  }
 
-  return listener;
+  return ExportCsvChain;
 });

@@ -1,18 +1,25 @@
 /**
- * navigateToCreate.js
+ * ac_list_navigateToCreate.js
  * Page: issue-list-page
  *
  * Navigates to the issue-create page to create a new issue.
  *
- * VBCS Listener binding:
- *   on-oj-action="[[() => $listeners.navigateToCreate()]]"
+ * VBCS Action Chain binding:
+ *   event-listener: { chains: [{ chainId: 'ac_list_navigateToCreate' }] }
  */
-define([], function () {
+define([
+  'vb/action/actionChain',
+  'vb/action/actions'
+], function (ActionChain, Actions) {
   'use strict';
 
-  var listener = function (context) {
-    context.getPage().navigateToPage('issue-create');
-  };
+  class NavigateToCreateChain extends ActionChain {
+    async run(context) {
+      await Actions.navigateToPage(context, {
+        page: 'issue-create'
+      });
+    }
+  }
 
-  return listener;
+  return NavigateToCreateChain;
 });

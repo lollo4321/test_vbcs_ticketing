@@ -1,19 +1,26 @@
 /**
- * navigateToList.js
+ * ac_navigateToList.js
  * Pages: issue-create-page, issue-detail-page
  *
  * Navigates back to the issue-list page.
  *
- * VBCS Listener binding:
+ * VBCS Action Chain binding:
  *   on-click="[[() => $listeners.navigateToList()]]"
  *   on-oj-action="[[() => $listeners.navigateToList()]]"
  */
-define([], function () {
+define([
+  'vb/action/actionChain',
+  'vb/action/actions'
+], function (ActionChain, Actions) {
   'use strict';
 
-  var listener = function (context) {
-    context.getPage().navigateToPage('issue-list');
-  };
+  class NavigateToListChain extends ActionChain {
+    async run(context) {
+      await Actions.navigateToPage(context, {
+        page: 'issue-list'
+      });
+    }
+  }
 
-  return listener;
+  return NavigateToListChain;
 });

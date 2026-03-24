@@ -1,21 +1,31 @@
 /**
- * onSearchChange.js
+ * ac_list_onSearchChange.js
  * Page: issue-list-page
  *
  * Fired when the title search text field value changes.
  * Resets pagination to page 1 and refreshes the issue table.
  *
- * VBCS Listener binding:
+ * VBCS Action Chain binding:
  *   on-value-changed="[[() => $listeners.onSearchChange()]]"
  */
-define([], function () {
+define([
+  'vb/action/actionChain',
+  'vb/action/actions'
+], function (ActionChain, Actions) {
   'use strict';
 
-  var listener = function (context) {
-    var page = context.getPage();
-    page.getVariable('currentPage').setValue(1);
-    page.getEventHelper().fireCustomEvent('refreshIssueTable');
-  };
+  class OnSearchChangeChain extends ActionChain {
+    async run(context) {
+      await Actions.assignVariable(context, {
+        variable: '$page.variables.currentPage',
+        value: 1
+      });
 
-  return listener;
+      await Actions.fireCustomEvent(context, {
+        name: 'refreshIssueTable'
+      });
+    }
+  }
+
+  return OnSearchChangeChain;
 });

@@ -1,23 +1,32 @@
 /**
- * openReopenFailDlg.js
+ * ac_detail_openReopenFailDlg.js
  * Page: issue-detail-page
  *
  * Opens the "Reopen / Fail" dialog.
  *
- * VBCS Listener binding:
+ * VBCS Action Chain binding:
  *   on-oj-action="[[() => $listeners.openReopenFailDlg()]]"
  */
-define([], function () {
+define([
+  'vb/action/actionChain',
+  'vb/action/actions'
+], function (ActionChain, Actions) {
   'use strict';
 
-  var listener = function (context) {
-    var page = context.getPage();
+  class OpenReopenFailDlgChain extends ActionChain {
+    async run(context) {
+      // Reset dialog fields
+      await Actions.assignVariable(context, {
+        variable: '$page.variables.dlgRetestNotes',
+        value: ''
+      });
 
-    // Reset dialog fields
-    page.getVariable('dlgRetestNotes').setValue('');
+      await Actions.assignVariable(context, {
+        variable: '$page.variables.dlgReopenOpen',
+        value: true
+      });
+    }
+  }
 
-    page.getVariable('dlgReopenOpen').setValue(true);
-  };
-
-  return listener;
+  return OpenReopenFailDlgChain;
 });

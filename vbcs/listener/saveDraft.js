@@ -1,73 +1,90 @@
 /**
- * saveDraft.js
+ * ac_create_saveDraft.js
  * Page: issue-create-page
  *
  * Saves the current form as a DRAFT. No validation is enforced.
  * Sets the issue status to DRAFT and delegates to the shared save logic.
  *
- * VBCS Listener binding:
+ * VBCS Action Chain binding:
  *   on-oj-action="[[() => $listeners.saveDraft()]]"
  */
-define([], function () {
+define([
+  'vb/action/actionChain',
+  'vb/action/actions'
+], function (ActionChain, Actions) {
   'use strict';
 
-  /**
-   * Upload all pending attachments for the given issueId.
-   */
-  function uploadAttachments(context, issueId, pendingAttachments) {
-    var promises = pendingAttachments.map(function (att) {
-      return context.getRestHelper().callRestEndpoint(
-        'uatIssuesApi', 'uploadAttachment',
-        { id: issueId },
-        att.file,
-        { 'X-Filename': att.name, 'Content-Type': att.type }
-      );
-    });
-    return Promise.all(promises);
-  }
+  class SaveDraftChain extends ActionChain {
+    async run(context) {
+      const { $page } = context;
+      const issue = $page.variables.issue;
+      const isEditMode = $page.variables.isEditMode;
+      const pendingAttachments = $page.variables.pendingAttachments || [];
 
-  var listener = function (context) {
-    var page = context.getPage();
-    var issue = page.getVariable('issue').getValue();
-    var isEditMode = page.getVariable('isEditMode').getValue();
-    var pendingAttachments = page.getVariable('pendingAttachments').getValue() || [];
+      await Actions.assignVariable(context, {
+        variable: '$page.variables.isSaving',
+        value: true
+      });
 
-    page.getVariable('isSaving').setValue(true);
-    issue.status = 'DRAFT';
+      issue.status = 'DRAFT';
 
-    var savePromise;
-    if (isEditMode) {
-      savePromise = context.getRestHelper().callRestEndpoint(
-        'uatIssuesApi', 'updateIssue', { id: issue.issueId }, issue
-      );
-    } else {
-      savePromise = context.getRestHelper().callRestEndpoint(
-        'uatIssuesApi', 'createIssue', {}, issue
-      );
-    }
+      try {
+        let response;
+        if (isEditMode) {
+          response = await Actions.callRest(context, {
+            endpoint: 'uatIssuesApi/updateIssue',
+            uriParams: { id: issue.issueId },
+            body: issue
+          });
+        } else {
+          response = await Actions.callRest(context, {
+            endpoint: 'uatIssuesApi/createIssue',
+            body: issue
+          });
+        }
 
-    return savePromise
-      .then(function (response) {
-        var savedId = isEditMode ? issue.issueId : response.body.issueId;
+        const savedId = isEditMode ? issue.issueId : response.body.issueId;
 
         if (pendingAttachments.length > 0) {
-          return uploadAttachments(context, savedId, pendingAttachments)
-            .then(function () { return savedId; });
+          for (const att of pendingAttachments) {
+            await Actions.callRest(context, {
+              endpoint: 'uatIssuesApi/uploadAttachment',
+              uriParams: { id: savedId },
+              body: att.file,
+              headers: { 'X-Filename': att.name, 'Content-Type': att.type }
+            });
+          }
         }
-        return savedId;
-      })
-      .then(function (savedId) {
-        page.getVariable('isSaving').setValue(false);
-        context.getNotificationHelper().showNotification('Bozza salvata', 'confirmation');
-        page.navigateToPage('issue-detail', { issueId: savedId });
-      })
-      .catch(function (error) {
-        page.getVariable('isSaving').setValue(false);
-        context.getNotificationHelper().showNotification(
-          'Errore nel salvataggio: ' + (error.message || error), 'error'
-        );
-      });
-  };
 
-  return listener;
+        await Actions.assignVariable(context, {
+          variable: '$page.variables.isSaving',
+          value: false
+        });
+
+        await Actions.fireNotificationEvent(context, {
+          summary: 'Bozza salvata',
+          type: 'confirmation',
+          displayMode: 'transient'
+        });
+
+        await Actions.navigateToPage(context, {
+          page: 'issue-detail',
+          params: { issueId: savedId }
+        });
+      } catch (error) {
+        await Actions.assignVariable(context, {
+          variable: '$page.variables.isSaving',
+          value: false
+        });
+
+        await Actions.fireNotificationEvent(context, {
+          summary: 'Errore nel salvataggio: ' + (error.message || error),
+          type: 'error',
+          displayMode: 'persist'
+        });
+      }
+    }
+  }
+
+  return SaveDraftChain;
 });

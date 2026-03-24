@@ -1,21 +1,31 @@
 /**
- * onTabChange.js
+ * ac_list_onTabChange.js
  * Page: issue-list-page
  *
  * Fired when the quick-view tab bar selection changes (All, Mine, Retest, High Priority).
  * Refreshes the issue table with the tab-specific preset filters.
  *
- * VBCS Listener binding:
+ * VBCS Action Chain binding:
  *   on-selection-changed="[[() => $listeners.onTabChange()]]"
  */
-define([], function () {
+define([
+  'vb/action/actionChain',
+  'vb/action/actions'
+], function (ActionChain, Actions) {
   'use strict';
 
-  var listener = function (context) {
-    var page = context.getPage();
-    page.getVariable('currentPage').setValue(1);
-    page.getEventHelper().fireCustomEvent('refreshIssueTable');
-  };
+  class OnTabChangeChain extends ActionChain {
+    async run(context) {
+      await Actions.assignVariable(context, {
+        variable: '$page.variables.currentPage',
+        value: 1
+      });
 
-  return listener;
+      await Actions.fireCustomEvent(context, {
+        name: 'refreshIssueTable'
+      });
+    }
+  }
+
+  return OnTabChangeChain;
 });

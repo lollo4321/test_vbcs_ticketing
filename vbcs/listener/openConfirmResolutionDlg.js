@@ -1,23 +1,32 @@
 /**
- * openConfirmResolutionDlg.js
+ * ac_detail_openConfirmResolutionDlg.js
  * Page: issue-detail-page
  *
  * Opens the "Confirm Resolution (PASS)" dialog.
  *
- * VBCS Listener binding:
+ * VBCS Action Chain binding:
  *   on-oj-action="[[() => $listeners.openConfirmResolutionDlg()]]"
  */
-define([], function () {
+define([
+  'vb/action/actionChain',
+  'vb/action/actions'
+], function (ActionChain, Actions) {
   'use strict';
 
-  var listener = function (context) {
-    var page = context.getPage();
+  class OpenConfirmResolutionDlgChain extends ActionChain {
+    async run(context) {
+      // Reset dialog fields
+      await Actions.assignVariable(context, {
+        variable: '$page.variables.dlgRetestNotes',
+        value: ''
+      });
 
-    // Reset dialog fields
-    page.getVariable('dlgRetestNotes').setValue('');
+      await Actions.assignVariable(context, {
+        variable: '$page.variables.dlgConfirmOpen',
+        value: true
+      });
+    }
+  }
 
-    page.getVariable('dlgConfirmOpen').setValue(true);
-  };
-
-  return listener;
+  return OpenConfirmResolutionDlgChain;
 });

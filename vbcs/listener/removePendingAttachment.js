@@ -1,30 +1,43 @@
 /**
- * removePendingAttachment.js
+ * ac_create_removePendingAttachment.js
  * Page: issue-create-page
  *
  * Removes a pending attachment from the list by index.
  * Re-evaluates the attachment warning after removal.
  *
- * VBCS Listener binding:
+ * VBCS Action Chain binding:
  *   on-oj-action="[[() => $listeners.removePendingAttachment(item.index)]]"
  *
  * @param {number} index - The index of the attachment to remove.
  */
-define([], function () {
+define([
+  'vb/action/actionChain',
+  'vb/action/actions'
+], function (ActionChain, Actions) {
   'use strict';
 
-  var listener = function (context, index) {
-    var page = context.getPage();
-    var pending = page.getVariable('pendingAttachments').getValue() || [];
+  class RemovePendingAttachmentChain extends ActionChain {
+    async run(context, { index }) {
+      const { $page } = context;
+      const pending = $page.variables.pendingAttachments || [];
 
-    pending.splice(index, 1);
-    page.getVariable('pendingAttachments').setValue(pending);
+      pending.splice(index, 1);
 
-    // Re-evaluate attachment warning
-    var issue = page.getVariable('issue').getValue();
-    var isHighSeverity = issue.severity === 'BLOCKER' || issue.severity === 'HIGH';
-    page.getVariable('showAttachWarning').setValue(isHighSeverity && pending.length === 0);
-  };
+      await Actions.assignVariable(context, {
+        variable: '$page.variables.pendingAttachments',
+        value: pending
+      });
 
-  return listener;
+      // Re-evaluate attachment warning
+      const issue = $page.variables.issue;
+      const isHighSeverity = issue.severity === 'BLOCKER' || issue.severity === 'HIGH';
+
+      await Actions.assignVariable(context, {
+        variable: '$page.variables.showAttachWarning',
+        value: isHighSeverity && pending.length === 0
+      });
+    }
+  }
+
+  return RemovePendingAttachmentChain;
 });

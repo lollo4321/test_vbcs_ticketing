@@ -1,40 +1,51 @@
 /**
- * onDomainStreamChange.js
+ * ac_create_onDomainStreamChange.js
  * Page: issue-create-page
  *
  * Fired when the Domain/Stream dropdown changes.
  * Resets the use-case selection and filters the use-case options
  * to those belonging to the selected domain/stream.
  *
- * VBCS Listener binding:
+ * VBCS Action Chain binding:
  *   on-value-changed="[[() => $listeners.onDomainStreamChange()]]"
  */
-define([], function () {
+define([
+  'vb/action/actionChain',
+  'vb/action/actions'
+], function (ActionChain, Actions) {
   'use strict';
 
-  var listener = function (context) {
-    var page = context.getPage();
-    var issue = page.getVariable('issue').getValue();
+  class OnDomainStreamChangeChain extends ActionChain {
+    async run(context) {
+      const { $page } = context;
+      const issue = $page.variables.issue;
 
-    // Reset use case selection
-    issue.useCaseCode = null;
-    page.getVariable('issue').setValue(issue);
-
-    // Filter use cases by selected domain/stream
-    var allUseCases = page.getVariable('allUseCases').getValue() || [];
-    var selectedStream = issue.domainStream;
-    var filtered;
-
-    if (selectedStream) {
-      filtered = allUseCases.filter(function (uc) {
-        return uc.domainStream === selectedStream;
+      // Reset use case selection
+      issue.useCaseCode = null;
+      await Actions.assignVariable(context, {
+        variable: '$page.variables.issue',
+        value: issue
       });
-    } else {
-      filtered = allUseCases;
+
+      // Filter use cases by selected domain/stream
+      const allUseCases = $page.variables.allUseCases || [];
+      const selectedStream = issue.domainStream;
+      let filtered;
+
+      if (selectedStream) {
+        filtered = allUseCases.filter(function (uc) {
+          return uc.domainStream === selectedStream;
+        });
+      } else {
+        filtered = allUseCases;
+      }
+
+      await Actions.assignVariable(context, {
+        variable: '$page.variables.useCaseOptions',
+        value: filtered
+      });
     }
+  }
 
-    page.getVariable('useCaseOptions').setValue(filtered);
-  };
-
-  return listener;
+  return OnDomainStreamChangeChain;
 });

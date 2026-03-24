@@ -1,29 +1,39 @@
 /**
- * onRowMenuAction.js
+ * ac_list_onRowMenuAction.js
  * Page: issue-list-page
  *
  * Handles the row-level context menu actions (Open / Duplicate).
  *
- * VBCS Listener binding:
+ * VBCS Action Chain binding:
  *   on-oj-action="[[($event) => $listeners.onRowMenuAction($event, cell.data)]]"
  *
  * @param {object} event    - The oj-action event; event.target.value contains the menu item value.
  * @param {object} cellData - The row data object containing at least { issueId }.
  */
-define([], function () {
+define([
+  'vb/action/actionChain',
+  'vb/action/actions'
+], function (ActionChain, Actions) {
   'use strict';
 
-  var listener = function (context, event, cellData) {
-    var page = context.getPage();
-    var menuValue = event.target.value;
-    var issueId = cellData.issueId;
+  class OnRowMenuActionChain extends ActionChain {
+    async run(context, { event, cellData }) {
+      const menuValue = event.target.value;
+      const issueId = cellData.issueId;
 
-    if (menuValue === 'open') {
-      page.navigateToPage('issue-detail', { issueId: issueId });
-    } else if (menuValue === 'duplicate') {
-      page.navigateToPage('issue-create', { duplicateFrom: issueId });
+      if (menuValue === 'open') {
+        await Actions.navigateToPage(context, {
+          page: 'issue-detail',
+          params: { issueId: issueId }
+        });
+      } else if (menuValue === 'duplicate') {
+        await Actions.navigateToPage(context, {
+          page: 'issue-create',
+          params: { duplicateFrom: issueId }
+        });
+      }
     }
-  };
+  }
 
-  return listener;
+  return OnRowMenuActionChain;
 });

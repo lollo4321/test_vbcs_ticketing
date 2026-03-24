@@ -1,59 +1,98 @@
 /**
- * confirmProposeSolution.js
+ * ac_detail_confirmProposeSolution.js
  * Page: issue-detail-page
  *
  * Dialog submit handler for "Propose Solution".
  * Validates required fields and calls the transition endpoint with PROPOSE_SOLUTION.
  *
- * VBCS Listener binding:
+ * VBCS Action Chain binding:
  *   on-oj-action="[[() => $listeners.confirmProposeSolution()]]"
  */
-define([], function () {
+define([
+  'vb/action/actionChain',
+  'vb/action/actions'
+], function (ActionChain, Actions) {
   'use strict';
 
-  var listener = function (context) {
-    var page = context.getPage();
-    var issueId = page.getVariable('issueId').getValue();
-    var issue = page.getVariable('issue').getValue();
-    var resolutionNotes = page.getVariable('dlgResolutionNotes').getValue();
-    var fixVersion = page.getVariable('dlgFixVersion').getValue();
-    var fixEnvironment = page.getVariable('dlgFixEnvironment').getValue();
+  class ConfirmProposeSolutionChain extends ActionChain {
+    async run(context) {
+      const { $page } = context;
+      const issueId = $page.variables.issueId;
+      const issue = $page.variables.issue;
+      const resolutionNotes = $page.variables.dlgResolutionNotes;
+      const fixVersion = $page.variables.dlgFixVersion;
+      const fixEnvironment = $page.variables.dlgFixEnvironment;
 
-    // Validate
-    if (!resolutionNotes || resolutionNotes.trim() === '') {
-      context.getNotificationHelper().showNotification('Note risoluzione obbligatorie', 'warning');
-      return;
-    }
-    if (issue.solutionType === 'PAAS' && (!fixVersion || fixVersion.trim() === '')) {
-      context.getNotificationHelper().showNotification('Fix Version obbligatorio per PaaS', 'warning');
-      return;
-    }
+      // Validate
+      if (!resolutionNotes || resolutionNotes.trim() === '') {
+        await Actions.fireNotificationEvent(context, {
+          summary: 'Note risoluzione obbligatorie',
+          type: 'warning',
+          displayMode: 'transient'
+        });
+        return;
+      }
+      if (issue.solutionType === 'PAAS' && (!fixVersion || fixVersion.trim() === '')) {
+        await Actions.fireNotificationEvent(context, {
+          summary: 'Fix Version obbligatorio per PaaS',
+          type: 'warning',
+          displayMode: 'transient'
+        });
+        return;
+      }
 
-    page.getVariable('isTransitioning').setValue(true);
-
-    var payload = {
-      action: 'PROPOSE_SOLUTION',
-      resolutionNotes: resolutionNotes,
-      fixVersion: fixVersion,
-      fixEnvironment: fixEnvironment
-    };
-
-    return context.getRestHelper()
-      .callRestEndpoint('uatIssuesApi', 'transitionIssue', { id: issueId }, payload)
-      .then(function (response) {
-        page.getVariable('isTransitioning').setValue(false);
-        page.getVariable('dlgProposeSolOpen').setValue(false);
-        context.getNotificationHelper().showNotification(
-          'Transizione completata: ' + (response.body.status || 'SOLUTION_PROPOSED'), 'confirmation'
-        );
-        page.getEventHelper().fireCustomEvent('reloadDetail');
-      })
-      .catch(function (error) {
-        page.getVariable('isTransitioning').setValue(false);
-        var msg = (error.body && error.body.error) || error.message || error;
-        context.getNotificationHelper().showNotification('Errore: ' + msg, 'error');
+      await Actions.assignVariable(context, {
+        variable: '$page.variables.isTransitioning',
+        value: true
       });
-  };
 
-  return listener;
+      const payload = {
+        action: 'PROPOSE_SOLUTION',
+        resolutionNotes: resolutionNotes,
+        fixVersion: fixVersion,
+        fixEnvironment: fixEnvironment
+      };
+
+      try {
+        const response = await Actions.callRest(context, {
+          endpoint: 'uatIssuesApi/transitionIssue',
+          uriParams: { id: issueId },
+          body: payload
+        });
+
+        await Actions.assignVariable(context, {
+          variable: '$page.variables.isTransitioning',
+          value: false
+        });
+        await Actions.assignVariable(context, {
+          variable: '$page.variables.dlgProposeSolOpen',
+          value: false
+        });
+
+        await Actions.fireNotificationEvent(context, {
+          summary: 'Transizione completata: ' + (response.body.status || 'SOLUTION_PROPOSED'),
+          type: 'confirmation',
+          displayMode: 'transient'
+        });
+
+        await Actions.fireCustomEvent(context, {
+          name: 'reloadDetail'
+        });
+      } catch (error) {
+        await Actions.assignVariable(context, {
+          variable: '$page.variables.isTransitioning',
+          value: false
+        });
+
+        const msg = (error.body && error.body.error) || error.message || error;
+        await Actions.fireNotificationEvent(context, {
+          summary: 'Errore: ' + msg,
+          type: 'error',
+          displayMode: 'persist'
+        });
+      }
+    }
+  }
+
+  return ConfirmProposeSolutionChain;
 });

@@ -1,20 +1,28 @@
 /**
- * navigateToDetail.js
+ * ac_list_navigateToDetail.js
  * Page: issue-list-page
  *
  * Navigates to the issue-detail page for the given issueId.
  *
- * VBCS Listener binding:
+ * VBCS Action Chain binding:
  *   on-click="[[() => $listeners.navigateToDetail(cell.data.issueId)]]"
  *
  * @param {number} issueId - The ID of the issue to display.
  */
-define([], function () {
+define([
+  'vb/action/actionChain',
+  'vb/action/actions'
+], function (ActionChain, Actions) {
   'use strict';
 
-  var listener = function (context, issueId) {
-    context.getPage().navigateToPage('issue-detail', { issueId: issueId });
-  };
+  class NavigateToDetailChain extends ActionChain {
+    async run(context, { issueId }) {
+      await Actions.navigateToPage(context, {
+        page: 'issue-detail',
+        params: { issueId: issueId }
+      });
+    }
+  }
 
-  return listener;
+  return NavigateToDetailChain;
 });

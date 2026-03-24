@@ -1,30 +1,36 @@
 /**
- * onSolutionTypeChange.js
+ * ac_create_onSolutionTypeChange.js
  * Page: issue-create-page
  *
  * Fired when the solution type radio selection changes (SAAS / PAAS).
  * Clears solution-type-specific fields that no longer apply.
  *
- * VBCS Listener binding:
+ * VBCS Action Chain binding:
  *   on-value-changed="[[() => $listeners.onSolutionTypeChange()]]"
  */
-define([], function () {
+define([
+  'vb/action/actionChain',
+  'vb/action/actions'
+], function (ActionChain, Actions) {
   'use strict';
 
-  var listener = function (context) {
-    var page = context.getPage();
-    var issue = page.getVariable('issue').getValue();
+  class OnSolutionTypeChangeChain extends ActionChain {
+    async run(context) {
+      const { $page } = context;
+      const issue = $page.variables.issue;
 
-    if (issue.solutionType === 'SAAS') {
-      // Clear PaaS-only field
-      issue.appVersion = null;
-    } else if (issue.solutionType === 'PAAS') {
-      // Clear SaaS-only field
-      issue.tenantPod = null;
+      if (issue.solutionType === 'SAAS') {
+        issue.appVersion = null;
+      } else if (issue.solutionType === 'PAAS') {
+        issue.tenantPod = null;
+      }
+
+      await Actions.assignVariable(context, {
+        variable: '$page.variables.issue',
+        value: issue
+      });
     }
+  }
 
-    page.getVariable('issue').setValue(issue);
-  };
-
-  return listener;
+  return OnSolutionTypeChangeChain;
 });

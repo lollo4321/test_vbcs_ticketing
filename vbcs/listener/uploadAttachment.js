@@ -1,48 +1,55 @@
 /**
- * uploadAttachment.js
+ * ac_detail_uploadAttachment.js
  * Page: issue-detail-page
  *
  * Handles file upload from the attachment file picker on the detail page.
  * Uploads each selected file to the issue and refreshes the attachment list.
  *
- * VBCS Listener binding:
+ * VBCS Action Chain binding:
  *   on-oj-before-select="[[() => $listeners.uploadAttachment($event)]]"
  *
  * @param {object} event - The oj-before-select event containing detail.files.
  */
-define([], function () {
+define([
+  'vb/action/actionChain',
+  'vb/action/actions'
+], function (ActionChain, Actions) {
   'use strict';
 
-  var listener = function (context, event) {
-    var page = context.getPage();
-    var issueId = page.getVariable('issueId').getValue();
-    var files = event.detail.files || [];
+  class UploadAttachmentChain extends ActionChain {
+    async run(context, { event }) {
+      const { $page } = context;
+      const issueId = $page.variables.issueId;
+      const files = event.detail.files || [];
 
-    var promises = [];
-    for (var i = 0; i < files.length; i++) {
-      var file = files[i];
-      promises.push(
-        context.getRestHelper().callRestEndpoint(
-          'uatIssuesApi', 'uploadAttachment',
-          { id: issueId },
-          file,
-          { 'X-Filename': file.name, 'Content-Type': file.type }
-        )
-      );
+      try {
+        for (const file of files) {
+          await Actions.callRest(context, {
+            endpoint: 'uatIssuesApi/uploadAttachment',
+            uriParams: { id: issueId },
+            body: file,
+            headers: { 'X-Filename': file.name, 'Content-Type': file.type }
+          });
+        }
+
+        await Actions.fireNotificationEvent(context, {
+          summary: 'Allegato caricato',
+          type: 'confirmation',
+          displayMode: 'transient'
+        });
+
+        await Actions.fireCustomEvent(context, {
+          name: 'reloadDetail'
+        });
+      } catch (error) {
+        await Actions.fireNotificationEvent(context, {
+          summary: 'Errore nel caricamento: ' + (error.message || error),
+          type: 'error',
+          displayMode: 'persist'
+        });
+      }
     }
+  }
 
-    return Promise.all(promises)
-      .then(function () {
-        context.getNotificationHelper().showNotification('Allegato caricato', 'confirmation');
-        // Refresh attachment list
-        page.getEventHelper().fireCustomEvent('reloadDetail');
-      })
-      .catch(function (error) {
-        context.getNotificationHelper().showNotification(
-          'Errore nel caricamento: ' + (error.message || error), 'error'
-        );
-      });
-  };
-
-  return listener;
+  return UploadAttachmentChain;
 });

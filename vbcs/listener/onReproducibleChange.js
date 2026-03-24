@@ -1,23 +1,32 @@
 /**
- * onReproducibleChange.js
+ * ac_create_onReproducibleChange.js
  * Page: issue-create-page
  *
  * Fired when the reproducible toggle switch changes.
  * Syncs the boolean switch value to the issue's reproducibleYn field ('Y'/'N').
  *
- * VBCS Listener binding:
+ * VBCS Action Chain binding:
  *   on-value-changed="[[() => $listeners.onReproducibleChange()]]"
  */
-define([], function () {
+define([
+  'vb/action/actionChain',
+  'vb/action/actions'
+], function (ActionChain, Actions) {
   'use strict';
 
-  var listener = function (context) {
-    var page = context.getPage();
-    var issue = page.getVariable('issue').getValue();
+  class OnReproducibleChangeChain extends ActionChain {
+    async run(context) {
+      const { $page } = context;
+      const issue = $page.variables.issue;
 
-    issue.reproducibleYn = issue.reproducibleYnBool ? 'Y' : 'N';
-    page.getVariable('issue').setValue(issue);
-  };
+      issue.reproducibleYn = issue.reproducibleYnBool ? 'Y' : 'N';
 
-  return listener;
+      await Actions.assignVariable(context, {
+        variable: '$page.variables.issue',
+        value: issue
+      });
+    }
+  }
+
+  return OnReproducibleChangeChain;
 });
