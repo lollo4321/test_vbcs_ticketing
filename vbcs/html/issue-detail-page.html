@@ -38,7 +38,9 @@
     currentUserName      String
 -->
 
-<div class="oj-flex oj-flex-wrap oj-sm-flex-direction-column"
+<link rel="stylesheet" href="css/app.css">
+
+<div class="uat-page oj-flex oj-flex-wrap oj-sm-flex-direction-column"
      style="max-width:1100px; padding:16px 24px; margin:0 auto;">
 
   <!-- ═══════════════════════════════════════
@@ -60,15 +62,15 @@
   <!-- ═══════════════════════════════════════
        PAGE HEADER: Title + Status chips
   ═══════════════════════════════════════ -->
-  <div class="oj-sm-margin-4x-bottom">
-    <h1 class="oj-typography-heading-lg" style="margin:0 0 12px 0;">
+  <div class="uat-detail-header uat-card oj-sm-margin-4x-bottom">
+    <h1 class="uat-detail-title">
       #<oj-bind-text value="[[$page.variables.issueId]]"></oj-bind-text>
       —
       <oj-bind-text value="[[$page.variables.issue.title]]"></oj-bind-text>
     </h1>
 
     <!-- Status chips row -->
-    <div class="oj-flex oj-sm-align-items-center" style="flex-wrap:wrap; gap:8px;">
+    <div class="uat-detail-meta">
       <span :class="[['uat-pill-status uat-pill-status-' +
             ($page.variables.issue.status || '').toLowerCase().replace(/_/g,'-')]]">
         <oj-bind-text value="[[$page.variables.issue.status]]"></oj-bind-text>
@@ -77,18 +79,27 @@
             ($page.variables.issue.severity || '').toLowerCase()]]">
         <oj-bind-text value="[[$page.variables.issue.severity]]"></oj-bind-text>
       </span>
-      <span class="uat-badge-meta">
+      <span class="uat-badge-env">
         <oj-bind-text value="[[$page.variables.issue.environment]]"></oj-bind-text>
       </span>
-      <span class="uat-badge-meta">
+      <span class="uat-badge-stream">
         <oj-bind-text value="[[$page.variables.issue.domainStream]]"></oj-bind-text>
       </span>
-      <span class="uat-badge-meta">
+      <span class="uat-badge-solution">
         <oj-bind-text value="[[$page.variables.issue.solutionType]]"></oj-bind-text>
       </span>
       <oj-bind-if test="[[$page.variables.issue.recordType]]">
         <span class="uat-badge-meta">
           <oj-bind-text value="[[$page.variables.issue.recordType]]"></oj-bind-text>
+        </span>
+      </oj-bind-if>
+      <span class="uat-dot"></span>
+      <span class="uat-meta-item">
+        <oj-bind-text value="[[$page.variables.issue.createdBy]]"></oj-bind-text>
+      </span>
+      <oj-bind-if test="[[$page.variables.issue.assignee]]">
+        <span class="uat-meta-item">
+          Assegnato: <oj-bind-text value="[[$page.variables.issue.assignee]]"></oj-bind-text>
         </span>
       </oj-bind-if>
     </div>
@@ -98,13 +109,9 @@
        WORKFLOW ACTION BAR
        (buttons visible by role + status)
   ═══════════════════════════════════════ -->
-  <div class="oj-flex oj-sm-align-items-center oj-sm-margin-4x-bottom"
-       style="flex-wrap:wrap; gap:8px; padding:12px 16px;
-              background:var(--oj-panel-bg-color);
-              border-radius:6px; border:1px solid var(--oj-collection-border-color);">
+  <div class="uat-actions-bar oj-sm-margin-4x-bottom">
 
-    <span class="oj-typography-body-sm oj-sm-margin-4x-end"
-          style="color:var(--oj-text-color-secondary); min-width:80px;">
+    <span class="uat-muted" style="min-width:80px;">
       Azioni:
     </span>
 
@@ -232,9 +239,7 @@
   <oj-bind-if test="[[$page.variables.activeTab === 'detail']]">
     <div class="oj-panel oj-sm-padding-4x oj-sm-margin-4x-top">
 
-      <h3 class="oj-typography-subheading-sm oj-sm-margin-4x-bottom"
-          style="color:var(--oj-text-color-secondary); text-transform:uppercase;
-                 letter-spacing:.05em; font-size:.75rem;">
+      <h3 class="uat-section-divider oj-sm-margin-4x-bottom">
         Contesto
       </h3>
       <oj-form-layout max-columns="3" label-edge="top" readonly="true"
@@ -255,9 +260,7 @@
         <oj-input-text label-hint="Passo UAT"           value="[[$page.variables.issue.uatStepRef]]"/>
       </oj-form-layout>
 
-      <h3 class="oj-typography-subheading-sm oj-sm-margin-4x-bottom"
-          style="color:var(--oj-text-color-secondary); text-transform:uppercase;
-                 letter-spacing:.05em; font-size:.75rem;">
+      <h3 class="uat-section-divider oj-sm-margin-4x-bottom">
         Descrizione
       </h3>
       <oj-form-layout max-columns="4" label-edge="top" readonly="true"
@@ -334,7 +337,7 @@
         <template slot="itemTemplate" data-oj-as="item">
           <oj-list-item-layout>
             <span class="oj-ux-ico-document"
-                  style="font-size:1.5rem; color:var(--oj-brand-color-60);
+                  style="font-size:1.5rem; color:var(--uat-red);
                          margin-right:12px;"></span>
             <div class="oj-flex oj-sm-flex-direction-column" style="flex:1;">
               <span class="oj-typography-body-sm" style="font-weight:600;">
@@ -401,9 +404,7 @@
                   </span>
                   <!-- INTERNAL badge -->
                   <oj-bind-if test="[[item.data.visibility === 'INTERNAL']]">
-                    <span class="oj-sm-margin-4x-start"
-                          style="font-size:0.7rem; padding:1px 6px; border-radius:3px;
-                                 background:#495057; color:#fff;">
+                    <span class="uat-internal-badge oj-sm-margin-4x-start">
                       INTERNO
                     </span>
                   </oj-bind-if>
@@ -748,5 +749,4 @@
   </div>
 </oj-dialog>
 
-<!-- Link shared styles: in VBCS add css/app.css to resources/css/ -->
-<!-- <link rel="stylesheet" href="../css/app.css"> -->
+<!-- Styles linked at top of page via css/app.css -->

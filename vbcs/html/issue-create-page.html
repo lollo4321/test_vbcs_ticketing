@@ -25,7 +25,9 @@
     lovSeverity, lovPriority, lovFrequency, lovComponent
 -->
 
-<div class="oj-flex oj-flex-wrap oj-sm-flex-direction-column"
+<link rel="stylesheet" href="css/app.css">
+
+<div class="uat-page oj-flex oj-flex-wrap oj-sm-flex-direction-column"
      style="max-width:960px; padding:16px 24px; margin:0 auto;">
 
   <!-- ═══════════════════════════════════════
@@ -48,9 +50,10 @@
   </nav>
 
   <!-- Page heading row -->
-  <div class="oj-flex-bar oj-sm-margin-4x-bottom oj-sm-align-items-center">
+  <div class="oj-flex-bar oj-sm-margin-4x-bottom oj-sm-align-items-center"
+       style="flex-wrap:wrap; gap:12px;">
     <div class="oj-flex-bar-start">
-      <h1 class="oj-typography-heading-lg" style="margin:0;">
+      <h1 class="oj-typography-heading-lg uat-section-title" style="margin:0;">
         <oj-bind-if test="[[$page.variables.isEditMode]]">
           Modifica segnalazione #<oj-bind-text value="[[$page.variables.issueId]]"></oj-bind-text>
         </oj-bind-if>
@@ -101,7 +104,7 @@
                   class="oj-sm-margin-4x-bottom">
     <h2 slot="header" class="oj-typography-subheading-md" style="margin:0;">
       <span class="oj-ux-ico-cluster oj-sm-margin-2x-end"
-            style="color:var(--oj-brand-color-60);"></span>
+            style="color:var(--uat-red);"></span>
       A — Contesto
     </h2>
 
@@ -109,7 +112,7 @@
       <!-- Tipo soluzione: radio -->
       <div class="oj-sm-margin-4x-bottom">
         <label class="oj-label" for="solutionType">
-          Tipo soluzione <span style="color:#dc3545;">*</span>
+          Tipo soluzione <span class="uat-required-star">*</span>
         </label>
         <oj-radioset id="solutionType"
                      value="{{ $page.variables.issue.solutionType }}"
@@ -204,7 +207,7 @@
                   class="oj-sm-margin-4x-bottom">
     <h2 slot="header" class="oj-typography-subheading-md" style="margin:0;">
       <span class="oj-ux-ico-information-s oj-sm-margin-2x-end"
-            style="color:var(--oj-brand-color-60);"></span>
+            style="color:var(--uat-red);"></span>
       B — Descrizione
     </h2>
 
@@ -311,7 +314,7 @@
                   class="oj-sm-margin-4x-bottom">
     <h2 slot="header" class="oj-typography-subheading-md" style="margin:0;">
       <span class="oj-ux-ico-redo oj-sm-margin-2x-end"
-            style="color:var(--oj-brand-color-60);"></span>
+            style="color:var(--uat-red);"></span>
       C — Riproducibilità
     </h2>
 
@@ -375,7 +378,7 @@
                   class="oj-sm-margin-4x-bottom">
     <h2 slot="header" class="oj-typography-subheading-md" style="margin:0;">
       <span class="oj-ux-ico-attach oj-sm-margin-2x-end"
-            style="color:var(--oj-brand-color-60);"></span>
+            style="color:var(--uat-red);"></span>
       D — Evidenze
     </h2>
 
@@ -414,7 +417,7 @@
           <template slot="itemTemplate" data-oj-as="item">
             <oj-list-item-layout>
               <span class="oj-ux-ico-document oj-sm-margin-2x-end"
-                    style="color:var(--oj-brand-color-60);"></span>
+                    style="color:var(--uat-red);"></span>
               <span class="oj-typography-body-sm">
                 <oj-bind-text value="[[item.data.name]]"></oj-bind-text>
               </span>
@@ -457,7 +460,7 @@
        FOOTER ACTION BAR (repeated at bottom)
   ═══════════════════════════════════════ -->
   <div class="oj-flex-bar oj-sm-margin-4x-top oj-sm-padding-4x-top"
-       style="border-top:1px solid var(--oj-collection-border-color);">
+       style="border-top:1px solid var(--uat-border);">
     <div class="oj-flex-bar-end">
       <oj-button chroming="ghost"
                  on-oj-action="[[() => $listeners.navigateToList()]]">

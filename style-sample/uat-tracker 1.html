@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UAT Tracker</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.development.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.development.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --red: #c0392b; --red-dark: #96281b; --red-light: #fdedec;
+      --ink: #1a1a2e; --ink2: #2c2c54; --ink3: #555;
+      --border: #e2e6ea; --bg: #f7f8fc; --white: #fff;
+      --mono: 'IBM Plex Mono', monospace;
+      --sans: 'IBM Plex Sans', sans-serif;
+      --radius: 6px; --shadow: 0 1px 4px rgba(0,0,0,.08);
+    }
+    body { font-family: var(--sans); background: var(--bg); color: var(--ink); font-size: 14px; line-height: 1.5; }
+    .app-shell { display: flex; flex-direction: column; min-height: 100vh; }
+    .topbar { background: var(--ink); color: #fff; padding: 0 24px; height: 52px; display: flex; align-items: center; gap: 16px; border-bottom: 3px solid var(--red); }
+    .topbar-logo { font-weight: 700; font-size: 15px; letter-spacing: .5px; color: #fff; display: flex; align-items: center; gap: 8px; cursor: pointer; }
+    .topbar-logo span { color: var(--red); }
+    .topbar-badge { background: var(--red); color: #fff; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 20px; letter-spacing: .5px; }
+    .content { flex: 1; padding: 24px; max-width: 1280px; margin: 0 auto; width: 100%; }
+    .card { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
+    .card-header { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+    .card-body { padding: 20px; }
+    .btn { display: inline-flex; align-items: center; gap: 6px; font-family: var(--sans); font-size: 13px; font-weight: 600; border-radius: var(--radius); border: 1.5px solid transparent; cursor: pointer; padding: 7px 14px; transition: all .15s; white-space: nowrap; }
+    .btn-primary { background: var(--red); color: #fff; border-color: var(--red); }
+    .btn-primary:hover { background: var(--red-dark); border-color: var(--red-dark); }
+    .btn-secondary { background: #fff; color: var(--ink); border-color: var(--border); }
+    .btn-secondary:hover { border-color: #aaa; background: #f9f9f9; }
+    .btn-ghost { background: transparent; color: var(--ink3); border-color: transparent; }
+    .btn-ghost:hover { background: #f0f0f0; }
+    .btn-sm { padding: 4px 10px; font-size: 12px; }
+    .btn-teal { background: #0f766e; color: #fff; border-color: #0f766e; }
+    .btn-teal:hover { background: #0d6459; }
+    .btn-purple { background: #7c3aed; color: #fff; border-color: #7c3aed; }
+    .btn-purple:hover { background: #6d28d9; }
+    .btn-green { background: #15803d; color: #fff; border-color: #15803d; }
+    .btn-green:hover { background: #166534; }
+    .btn-orange { background: #ea580c; color: #fff; border-color: #ea580c; }
+    .btn-orange:hover { background: #c2410c; }
+    .badge { display: inline-flex; align-items: center; font-size: 11px; font-weight: 600; border-radius: 20px; padding: 2px 8px; white-space: nowrap; }
+    .badge-status { font-family: var(--mono); font-size: 11px; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; }
+    th { background: #f8f9fa; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; color: var(--ink3); padding: 10px 12px; text-align: left; border-bottom: 2px solid var(--border); white-space: nowrap; }
+    td { padding: 10px 12px; border-bottom: 1px solid #f0f0f0; vertical-align: middle; }
+    tr:hover td { background: #fafafa; }
+    tr:last-child td { border-bottom: none; }
+    .id-link { font-family: var(--mono); font-size: 12px; font-weight: 600; color: var(--red); cursor: pointer; text-decoration: none; }
+    .id-link:hover { text-decoration: underline; }
+    .filters-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; padding: 16px 20px; background: #fafbfc; border-bottom: 1px solid var(--border); }
+    select, input[type=text], textarea { font-family: var(--sans); font-size: 13px; background: #fff; border: 1.5px solid var(--border); border-radius: var(--radius); padding: 6px 10px; color: var(--ink); transition: border .15s; }
+    select:focus, input[type=text]:focus, textarea:focus { outline: none; border-color: var(--red); }
+    textarea { resize: vertical; min-height: 80px; line-height: 1.5; }
+    label { font-size: 12px; font-weight: 600; color: var(--ink3); display: block; margin-bottom: 4px; }
+    .filter-group { display: flex; flex-direction: column; min-width: 140px; }
+    .qtabs { display: flex; gap: 6px; padding: 12px 20px; border-bottom: 1px solid var(--border); }
+    .qtab { font-size: 12px; font-weight: 600; padding: 4px 12px; border-radius: 20px; border: 1.5px solid var(--border); background: #fff; color: var(--ink3); cursor: pointer; transition: all .15s; display: flex; align-items: center; gap: 5px; }
+    .qtab.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .qtab:hover:not(.active) { border-color: #aaa; }
+    .qtab-count { font-family: var(--mono); font-size: 10px; background: rgba(0,0,0,.1); border-radius: 10px; padding: 1px 5px; }
+    .qtab.active .qtab-count { background: rgba(255,255,255,.2); }
+    .form-section-title { font-size: 13px; font-weight: 700; color: var(--ink); margin-bottom: 14px; padding-bottom: 8px; border-bottom: 2px solid var(--red); display: flex; align-items: center; gap: 8px; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
+    .form-group { display: flex; flex-direction: column; gap: 4px; }
+    .form-group.full { grid-column: 1 / -1; }
+    .required-star { color: var(--red); }
+    .helper-text { font-size: 11px; color: var(--ink3); margin-top: 3px; }
+    .warning-box { background: #fffbeb; border: 1px solid #f59e0b; border-radius: var(--radius); padding: 10px 14px; font-size: 12px; color: #92400e; display: flex; align-items: flex-start; gap: 8px; }
+    .tabs { display: flex; border-bottom: 2px solid var(--border); margin-bottom: 20px; }
+    .tab { padding: 10px 18px; font-size: 13px; font-weight: 600; color: var(--ink3); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -2px; transition: all .15s; }
+    .tab.active { color: var(--red); border-bottom-color: var(--red); }
+    .tab:hover:not(.active) { color: var(--ink); }
+    .detail-header { padding: 20px 24px; background: var(--white); border-bottom: 1px solid var(--border); }
+    .detail-title { font-size: 20px; font-weight: 700; color: var(--ink); margin-bottom: 10px; }
+    .detail-meta { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .actions-bar { display: flex; gap: 8px; flex-wrap: wrap; padding: 14px 20px; background: #f8f9fa; border-bottom: 1px solid var(--border); }
+    .timeline { display: flex; flex-direction: column; gap: 14px; }
+    .timeline-item { display: flex; gap: 12px; align-items: flex-start; }
+    .timeline-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--red); flex-shrink: 0; margin-top: 4px; }
+    .timeline-content { flex: 1; }
+    .timeline-meta { font-size: 11px; color: var(--ink3); margin-bottom: 3px; }
+    .comment { background: #fafafa; border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; margin-bottom: 10px; }
+    .comment-header { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .comment-author { font-size: 12px; font-weight: 700; color: var(--ink); }
+    .comment-date { font-size: 11px; color: var(--ink3); }
+    .internal-badge { font-size: 10px; background: #e0e7ff; color: #3730a3; padding: 2px 6px; border-radius: 10px; font-weight: 700; }
+    .pagination { display: flex; align-items: center; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--border); }
+    .page-info { font-size: 12px; color: var(--ink3); margin-right: auto; }
+    .breadcrumb { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink3); margin-bottom: 16px; }
+    .breadcrumb a { color: var(--red); cursor: pointer; text-decoration: none; }
+    .breadcrumb a:hover { text-decoration: underline; }
+    .breadcrumb-sep { color: #ccc; }
+    .checkbox-group { display: flex; flex-wrap: wrap; gap: 8px; }
+    .checkbox-item { display: flex; align-items: center; gap: 5px; font-size: 13px; cursor: pointer; }
+    .checkbox-item input { cursor: pointer; }
+    .radio-group { display: flex; gap: 16px; }
+    .radio-item { display: flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; font-weight: 400; color: var(--ink); }
+    .switch-row { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+    .switch { position: relative; width: 40px; height: 22px; display: inline-block; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider { position: absolute; cursor: pointer; inset: 0; background: #ccc; border-radius: 22px; transition: .2s; }
+    .slider:before { position: absolute; content: ""; height: 16px; width: 16px; left: 3px; bottom: 3px; background: white; border-radius: 50%; transition: .2s; }
+    input:checked + .slider { background: var(--red); }
+    input:checked + .slider:before { transform: translateX(18px); }
+    .text-muted { color: var(--ink3); font-size: 12px; }
+    .mono { font-family: var(--mono); }
+    .empty-state { text-align: center; padding: 48px 20px; color: var(--ink3); }
+    .empty-state-icon { font-size: 40px; margin-bottom: 12px; }
+    .section-title { font-size: 18px; font-weight: 700; color: var(--ink); }
+    .section-sub { font-size: 13px; color: var(--ink3); margin-top: 2px; }
+    .avatar { width: 24px; height: 24px; border-radius: 50%; background: var(--ink2); color: #fff; font-size: 10px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; text-transform: uppercase; }
+    .row { display: flex; align-items: center; gap: 8px; }
+    .mt-16 { margin-top: 16px; }
+    .mb-16 { margin-bottom: 16px; }
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; z-index: 100; padding: 20px; }
+    .modal { background: #fff; border-radius: 8px; width: 100%; max-width: 480px; box-shadow: 0 20px 60px rgba(0,0,0,.2); }
+    .modal-header { padding: 18px 20px; border-bottom: 1px solid var(--border); font-size: 15px; font-weight: 700; }
+    .modal-body { padding: 20px; }
+    .modal-footer { padding: 14px 20px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; }
+    .notification { position: fixed; bottom: 24px; right: 24px; background: var(--ink); color: #fff; padding: 12px 18px; border-radius: var(--radius); font-size: 13px; font-weight: 500; z-index: 200; display: flex; align-items: center; gap: 8px; box-shadow: 0 4px 20px rgba(0,0,0,.25); animation: slideIn .25s ease; }
+    @keyframes slideIn { from { transform: translateY(10px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    .file-drop { border: 2px dashed var(--border); border-radius: var(--radius); padding: 20px; text-align: center; color: var(--ink3); font-size: 13px; cursor: pointer; transition: border .15s; }
+    .file-drop:hover { border-color: var(--red); }
+    .dot { width: 4px; height: 4px; border-radius: 50%; background: var(--border); display: inline-block; }
+    .meta-item { font-size: 12px; color: var(--ink3); display: flex; align-items: center; gap: 4px; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useMemo } = React;
+
+    // ─── DATA ─────────────────────────────────────────────────────────────────
+    const MOCK_USE_CASES = [
+      { useCaseCode: "UC_ACC_001", useCaseTitle: "Registrazione prima nota", domainStream: "CONTABILITA", ownerUserName: "mario.rossi", ownerEmail: "mario.rossi@ente.it" },
+      { useCaseCode: "UC_ACC_002", useCaseTitle: "Chiusura periodo contabile", domainStream: "CONTABILITA", ownerUserName: "giulia.bianchi", ownerEmail: "giulia.bianchi@ente.it" },
+      { useCaseCode: "UC_PRO_001", useCaseTitle: "Creazione ordine d'acquisto", domainStream: "PROCUREMENT", ownerUserName: "luca.verdi", ownerEmail: "luca.verdi@ente.it" },
+      { useCaseCode: "UC_PRO_002", useCaseTitle: "Approvazione richiesta d'acquisto", domainStream: "PROCUREMENT", ownerUserName: "anna.neri", ownerEmail: "anna.neri@ente.it" },
+    ];
+
+    const INITIAL_ISSUES = [
+      { issueId: 101, title: "Errore validazione fattura split payment", domainStream: "CONTABILITA", environment: "SVI", solutionType: "SaaS", recordType: "INCIDENT", severity: "BLOCKER", priority: "P1", status: "TRIAGE", assignee: "dev.user1", createdBy: "tester.mario", createdOn: "2026-03-10T10:15:00", updatedOn: "2026-03-11T09:00:00", useCaseCode: "UC_ACC_001", expectedBehavior: "La fattura deve essere confermata correttamente con split payment attivo.", actualBehavior: "Il sistema mostra un errore di validazione generico senza dettagli.", errorMessage: "ORA-20001: Validation failed on AP_INVOICE_LINES", stepsToReproduce: "1) Accedere al modulo Fatture Fornitori\n2) Creare una nuova fattura con split payment\n3) Premere Conferma", reproducible: "Y", notes: "", frequency: "ALWAYS", impactFlags: "ProcessoBloccato,Compliance", resolutionNotes: "", fixVersion: "", fixEnvironment: "", retestAssignedTo: "", retestInstructions: "", retestOutcome: "", retestNotes: "", closureReason: "", statusHistory: [{ oldStatus: null, newStatus: "NEW", changedOn: "2026-03-10T10:15:00", changedBy: "tester.mario", note: "Issue creata" }, { oldStatus: "NEW", newStatus: "TRIAGE", changedOn: "2026-03-11T09:00:00", changedBy: "triage.anna", note: "In analisi" }], comments: [{ commentId: 1, commentText: "Confermato: avviene solo con aliquota IVA 22% + split payment.", visibility: "PUBLIC", commentOn: "2026-03-11T09:30:00", commentBy: "dev.user1" }] },
+      { issueId: 102, title: "Ricerca ordine d'acquisto non restituisce risultati", domainStream: "PROCUREMENT", environment: "CALL", solutionType: "SaaS", recordType: "BUG", severity: "HIGH", priority: "P2", status: "IN_PROGRESS", assignee: "dev.user2", createdBy: "tester.lucia", createdOn: "2026-03-09T14:00:00", updatedOn: "2026-03-10T16:00:00", useCaseCode: "UC_PRO_001", expectedBehavior: "La ricerca per numero OA deve restituire i risultati corrispondenti.", actualBehavior: "La ricerca restituisce 0 risultati anche per OA esistenti.", errorMessage: "", stepsToReproduce: "1) Andare in Ordini d'Acquisto\n2) Inserire un numero OA valido nella barra di ricerca\n3) Premere Cerca", reproducible: "Y", notes: "", frequency: "ALWAYS", impactFlags: "ProcessoBloccato", resolutionNotes: "Identificato bug nel filtro SQL: mancava il trim() sui parametri di ricerca.", fixVersion: "", fixEnvironment: "", retestAssignedTo: "", retestInstructions: "", retestOutcome: "", retestNotes: "", closureReason: "", statusHistory: [{ oldStatus: null, newStatus: "NEW", changedOn: "2026-03-09T14:00:00", changedBy: "tester.lucia", note: "Issue creata" }, { oldStatus: "NEW", newStatus: "TRIAGE", changedOn: "2026-03-09T15:00:00", changedBy: "triage.anna", note: "" }, { oldStatus: "TRIAGE", newStatus: "IN_PROGRESS", changedOn: "2026-03-10T08:00:00", changedBy: "triage.anna", note: "Assegnato a dev.user2" }], comments: [] },
+      { issueId: 103, title: "Export CSV report contabile mancante colonna IVA", domainStream: "CONTABILITA", environment: "SVI", solutionType: "PaaS", recordType: "BUG", severity: "MEDIUM", priority: "P2", status: "SOLUTION_PROPOSED", assignee: "dev.user3", createdBy: "tester.marco", createdOn: "2026-03-08T11:00:00", updatedOn: "2026-03-11T14:00:00", useCaseCode: "UC_ACC_002", expectedBehavior: "Il CSV deve includere la colonna 'Importo IVA' in quinta posizione.", actualBehavior: "La colonna 'Importo IVA' è assente nel file esportato.", errorMessage: "", stepsToReproduce: "1) Accedere al Report Contabile\n2) Applicare filtro per periodo corrente\n3) Cliccare Esporta CSV\n4) Aprire il file scaricato", reproducible: "Y", notes: "", frequency: "ALWAYS", impactFlags: "Dati,UX", resolutionNotes: "Aggiunto il campo TAX_AMOUNT nel mapping export. Deploy su SVI previsto con versione 2.1.4.", fixVersion: "2.1.4", fixEnvironment: "SVI", retestAssignedTo: "", retestInstructions: "", retestOutcome: "", retestNotes: "", closureReason: "", statusHistory: [{ oldStatus: null, newStatus: "NEW", changedOn: "2026-03-08T11:00:00", changedBy: "tester.marco", note: "Issue creata" }, { oldStatus: "NEW", newStatus: "TRIAGE", changedOn: "2026-03-08T13:00:00", changedBy: "triage.anna", note: "" }, { oldStatus: "TRIAGE", newStatus: "IN_PROGRESS", changedOn: "2026-03-09T08:00:00", changedBy: "triage.anna", note: "" }, { oldStatus: "IN_PROGRESS", newStatus: "SOLUTION_PROPOSED", changedOn: "2026-03-11T14:00:00", changedBy: "dev.user3", note: "Soluzione proposta" }], comments: [{ commentId: 2, commentText: "Fix pronto, in attesa di deploy su SVI.", visibility: "INTERNAL", commentOn: "2026-03-11T14:05:00", commentBy: "dev.user3" }] },
+      { issueId: 104, title: "Pagina approvazione non carica per utenti CALL", domainStream: "PROCUREMENT", environment: "CALL", solutionType: "SaaS", recordType: "INCIDENT", severity: "BLOCKER", priority: "P1", status: "RETEST", assignee: "dev.user1", createdBy: "tester.sofia", createdOn: "2026-03-07T09:00:00", updatedOn: "2026-03-12T10:00:00", useCaseCode: "UC_PRO_002", expectedBehavior: "La pagina di approvazione deve caricarsi in meno di 3 secondi.", actualBehavior: "La pagina mostra uno spinner infinito dopo il login.", errorMessage: "Timeout: REST call /approvals exceeded 30s", stepsToReproduce: "1) Login con utente ruolo Approvatore su ambiente CALL\n2) Navigare su Approvazioni Pendenti\n3) Attendere", reproducible: "Y", notes: "", frequency: "ALWAYS", impactFlags: "ProcessoBloccato,Performance", resolutionNotes: "Identificata query N+1 sull'endpoint /approvals. Ottimizzata con JOIN.", fixVersion: "1.8.2", fixEnvironment: "CALL", retestAssignedTo: "anna.neri", retestInstructions: "1) Login con utente approvatore su CALL\n2) Verificare che la pagina si carichi in < 3s\n3) Verificare la lista delle approvazioni pendenti", retestOutcome: "", retestNotes: "", closureReason: "", statusHistory: [{ oldStatus: null, newStatus: "NEW", changedOn: "2026-03-07T09:00:00", changedBy: "tester.sofia", note: "Issue creata" }, { oldStatus: "NEW", newStatus: "TRIAGE", changedOn: "2026-03-07T10:00:00", changedBy: "triage.anna", note: "" }, { oldStatus: "TRIAGE", newStatus: "IN_PROGRESS", changedOn: "2026-03-08T08:00:00", changedBy: "triage.anna", note: "" }, { oldStatus: "IN_PROGRESS", newStatus: "SOLUTION_PROPOSED", changedOn: "2026-03-11T16:00:00", changedBy: "dev.user1", note: "" }, { oldStatus: "SOLUTION_PROPOSED", newStatus: "RETEST", changedOn: "2026-03-12T10:00:00", changedBy: "triage.anna", note: "Inviato in re-test ad anna.neri" }], comments: [] },
+      { issueId: 105, title: "Chiarimento su processo di riconciliazione banche", domainStream: "CONTABILITA", environment: "SVI", solutionType: "SaaS", recordType: "QUESTION", severity: "LOW", priority: "P3", status: "RESOLVED", assignee: "dev.user2", createdBy: "tester.marco", createdOn: "2026-03-05T15:00:00", updatedOn: "2026-03-10T11:00:00", useCaseCode: "UC_ACC_001", expectedBehavior: "Chiarire il processo automatico di riconciliazione estratto conto.", actualBehavior: "Non è chiaro se la riconciliazione avviene in batch o real-time.", errorMessage: "", stepsToReproduce: "Vedere documentazione funzionale sezione 4.3", reproducible: "Y", notes: "Richiesta di chiarimento procedurale.", frequency: "ONCE", impactFlags: "", resolutionNotes: "La riconciliazione avviene in batch notturno (23:00). Documentazione aggiornata.", fixVersion: "", fixEnvironment: "", retestAssignedTo: "tester.marco", retestInstructions: "Verificare documentazione aggiornata.", retestOutcome: "PASS", retestNotes: "Documentazione confermata corretta.", closureReason: "", statusHistory: [], comments: [] },
+      { issueId: 106, title: "Performance lenta su lista ordini con > 1000 righe", domainStream: "PROCUREMENT", environment: "SVI", solutionType: "PaaS", recordType: "BUG", severity: "MEDIUM", priority: "P2", status: "CLOSED", assignee: "dev.user3", createdBy: "tester.lucia", createdOn: "2026-03-01T10:00:00", updatedOn: "2026-03-08T09:00:00", useCaseCode: "UC_PRO_001", expectedBehavior: "Il caricamento della lista deve avvenire in < 2s.", actualBehavior: "Con oltre 1000 OA in lista il caricamento supera 15 secondi.", errorMessage: "", stepsToReproduce: "1) Navigare in Lista Ordini\n2) Rimuovere tutti i filtri\n3) Scorrere fino a fine pagina", reproducible: "Y", notes: "", frequency: "ALWAYS", impactFlags: "Performance,UX", resolutionNotes: "Aggiunta paginazione server-side e lazy loading.", fixVersion: "2.0.1", fixEnvironment: "SVI", retestAssignedTo: "tester.lucia", retestInstructions: "Verificare che con filtri vuoti il caricamento sia < 2s.", retestOutcome: "PASS", retestNotes: "Confermato: caricamento in 800ms.", closureReason: "FIX_VERIFIED", statusHistory: [], comments: [] },
+    ];
+
+    const STATUS_CONFIG = {
+      DRAFT: { label: "Bozza", color: "#64748b", bg: "#f1f5f9" },
+      NEW: { label: "Nuovo", color: "#0369a1", bg: "#e0f2fe" },
+      TRIAGE: { label: "In triage", color: "#4338ca", bg: "#ede9fe" },
+      IN_PROGRESS: { label: "In lavorazione", color: "#0f766e", bg: "#ccfbf1" },
+      SOLUTION_PROPOSED: { label: "Soluzione proposta", color: "#b45309", bg: "#fef3c7" },
+      RETEST: { label: "In re-test", color: "#7c3aed", bg: "#f3e8ff" },
+      RESOLVED: { label: "Risolto", color: "#15803d", bg: "#dcfce7" },
+      CLOSED: { label: "Chiuso", color: "#6b7280", bg: "#f3f4f6" },
+      WAITING_INFO: { label: "In attesa info", color: "#92400e", bg: "#fef3c7" },
+      NOT_REPRODUCIBLE: { label: "Non riproducibile", color: "#374151", bg: "#f9fafb" },
+      DUPLICATE: { label: "Duplicato", color: "#6b7280", bg: "#f3f4f6" },
+      REJECTED: { label: "Scartato", color: "#991b1b", bg: "#fee2e2" },
+    };
+
+    const SEVERITY_CONFIG = {
+      BLOCKER: { label: "Blocker", color: "#fff", bg: "#dc2626" },
+      HIGH: { label: "High", color: "#fff", bg: "#ea580c" },
+      MEDIUM: { label: "Medium", color: "#92400e", bg: "#fbbf24" },
+      LOW: { label: "Low", color: "#374151", bg: "#d1d5db" },
+    };
+
+    const RECORD_TYPE_LABELS = { BUG: "Bug", INCIDENT: "Incident", IMPROVEMENT: "Miglioria", QUESTION: "Chiarimento", DATA: "Dato", ACCESS: "Accesso" };
+    const DOMAIN_LABELS = { CONTABILITA: "Contabilità", PROCUREMENT: "Procurement" };
+    const CLOSURE_REASONS = ["FIX_VERIFIED", "WORKAROUND_ACCEPTED", "DUPLICATE", "NOT_REPRODUCIBLE", "OUT_OF_SCOPE"];
+    const CLOSURE_LABELS = { FIX_VERIFIED: "Fix verificato", WORKAROUND_ACCEPTED: "Workaround accettato", DUPLICATE: "Duplicato", NOT_REPRODUCIBLE: "Non riproducibile", OUT_OF_SCOPE: "Fuori ambito UAT" };
+
+    // ─── HELPERS ──────────────────────────────────────────────────────────────
+    const StatusBadge = ({ status }) => {
+      const cfg = STATUS_CONFIG[status] || STATUS_CONFIG.DRAFT;
+      return <span className="badge badge-status" style={{ color: cfg.color, background: cfg.bg }}>{cfg.label}</span>;
+    };
+    const SeverityBadge = ({ severity }) => {
+      const cfg = SEVERITY_CONFIG[severity] || SEVERITY_CONFIG.LOW;
+      return <span className="badge" style={{ color: cfg.color, background: cfg.bg }}>{cfg.label}</span>;
+    };
+    const Avatar = ({ name }) => {
+      const initials = name ? name.split(".").map(p => p[0]?.toUpperCase()).join("").slice(0, 2) : "??";
+      return <span className="avatar">{initials}</span>;
+    };
+    const fmtDate = (s) => {
+      if (!s) return "—";
+      const d = new Date(s);
+      return d.toLocaleDateString("it-IT", { day: "2-digit", month: "short", year: "numeric" }) + " " + d.toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
+    };
+    const fmtRelative = (s) => {
+      if (!s) return "—";
+      const diff = Date.now() - new Date(s).getTime();
+      const days = Math.floor(diff / 86400000);
+      if (days === 0) return "Oggi";
+      if (days === 1) return "Ieri";
+      return `${days} giorni fa`;
+    };
+
+    // ─── TRANSITION MODAL ─────────────────────────────────────────────────────
+    const TransitionModal = ({ action, issue, onConfirm, onClose }) => {
+      const [notes, setNotes] = useState("");
+      const [fixVersion, setFixVersion] = useState(issue.fixVersion || "");
+      const [fixEnv, setFixEnv] = useState(issue.fixEnvironment || "");
+      const [closureReason, setClosureReason] = useState("");
+      const [retestInstructions, setRetestInstructions] = useState(issue.retestInstructions || "");
+
+      const titles = {
+        PROPOSE_SOLUTION: "Proponi soluzione",
+        SEND_TO_RETEST: "Invia in re-test",
+        CONFIRM_RESOLUTION: "Conferma risoluzione (PASS)",
+        REOPEN_FAIL: "Esito negativo / Riapri (FAIL)",
+        CLOSE: "Chiudi issue",
+      };
+
+      const handleSubmit = () => {
+        if (action === "PROPOSE_SOLUTION" && !notes) return alert("resolutionNotes obbligatorio");
+        if (action === "PROPOSE_SOLUTION" && issue.solutionType === "PaaS" && !fixVersion) return alert("fixVersion obbligatorio per PaaS");
+        if (action === "REOPEN_FAIL" && !notes) return alert("retestNotes obbligatorio per FAIL");
+        if (action === "CLOSE" && !closureReason) return alert("closureReason obbligatorio");
+        onConfirm({ action, notes, fixVersion, fixEnv, closureReason, retestInstructions });
+      };
+
+      return (
+        <div className="modal-overlay" onClick={onClose}>
+          <div className="modal" onClick={e => e.stopPropagation()}>
+            <div className="modal-header">{titles[action]}</div>
+            <div className="modal-body">
+              {action === "PROPOSE_SOLUTION" && (
+                <>
+                  <div className="form-group mb-16">
+                    <label>Note di risoluzione <span className="required-star">*</span></label>
+                    <textarea value={notes} onChange={e => setNotes(e.target.value)} placeholder="Descrivi la soluzione applicata..." rows={3} style={{width:"100%"}} />
+                  </div>
+                  <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:12 }}>
+                    <div className="form-group">
+                      <label>Fix Version {issue.solutionType === "PaaS" && <span className="required-star">*</span>}</label>
+                      <input type="text" value={fixVersion} onChange={e => setFixVersion(e.target.value)} placeholder="es. 2.1.4" />
+                    </div>
+                    <div className="form-group">
+                      <label>Fix Environment</label>
+                      <select value={fixEnv} onChange={e => setFixEnv(e.target.value)}>
+                        <option value="">Seleziona...</option>
+                        <option value="SVI">SVI</option>
+                        <option value="CALL">CALL</option>
+                      </select>
+                    </div>
+                  </div>
+                </>
+              )}
+              {action === "SEND_TO_RETEST" && (
+                <>
+                  <div className="form-group">
+                    <label>Istruzioni re-test</label>
+                    <textarea value={retestInstructions} onChange={e => setRetestInstructions(e.target.value)} placeholder="Descrivere i passi per il re-test..." rows={3} style={{width:"100%"}} />
+                  </div>
+                  {issue.useCaseCode && (
+                    <div className="warning-box mt-16">
+                      <span>ℹ️</span>
+                      <span>Il re-test verrà assegnato all'Owner del caso d'uso <strong>{issue.useCaseCode}</strong>: <strong>{MOCK_USE_CASES.find(u => u.useCaseCode === issue.useCaseCode)?.ownerUserName || "—"}</strong></span>
+                    </div>
+                  )}
+                </>
+              )}
+              {action === "CONFIRM_RESOLUTION" && (
+                <div className="form-group">
+                  <label>Note re-test</label>
+                  <textarea value={notes} onChange={e => setNotes(e.target.value)} placeholder="Descrivi l'esito positivo del re-test..." rows={3} style={{width:"100%"}} />
+                </div>
+              )}
+              {action === "REOPEN_FAIL" && (
+                <div className="form-group">
+                  <label>Note esito FAIL <span className="required-star">*</span></label>
+                  <textarea value={notes} onChange={e => setNotes(e.target.value)} placeholder="Descrivi perché il re-test ha fallito..." rows={3} style={{width:"100%"}} />
+                </div>
+              )}
+              {action === "CLOSE" && (
+                <div className="form-group">
+                  <label>Motivo chiusura <span className="required-star">*</span></label>
+                  <select value={closureReason} onChange={e => setClosureReason(e.target.value)} style={{width:"100%"}}>
+                    <option value="">Seleziona motivo...</option>
+                    {CLOSURE_REASONS.map(r => <option key={r} value={r}>{CLOSURE_LABELS[r]}</option>)}
+                  </select>
+                </div>
+              )}
+            </div>
+            <div className="modal-footer">
+              <button className="btn btn-secondary" onClick={onClose}>Annulla</button>
+              <button className="btn btn-primary" onClick={handleSubmit}>Conferma</button>
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    // ─── ISSUE LIST ───────────────────────────────────────────────────────────
+    const IssueList = ({ issues, onOpen, onCreate }) => {
+      const [filters, setFilters] = useState({ domainStream: "", environment: "", solutionType: "", status: "", severity: "", q: "" });
+      const [quickTab, setQuickTab] = useState("all");
+      const [page, setPage] = useState(1);
+      const PAGE_SIZE = 8;
+
+      const setFilter = (k, v) => { setFilters(f => ({ ...f, [k]: v })); setPage(1); };
+
+      const filtered = useMemo(() => {
+        let list = [...issues];
+        if (quickTab === "mine") list = list.filter(i => i.createdBy === "tester.mario");
+        if (quickTab === "retest") list = list.filter(i => i.status === "RETEST");
+        if (quickTab === "high") list = list.filter(i => ["BLOCKER","HIGH"].includes(i.severity) && !["CLOSED","RESOLVED"].includes(i.status));
+        if (filters.domainStream) list = list.filter(i => i.domainStream === filters.domainStream);
+        if (filters.environment) list = list.filter(i => i.environment === filters.environment);
+        if (filters.solutionType) list = list.filter(i => i.solutionType === filters.solutionType);
+        if (filters.status) list = list.filter(i => i.status === filters.status);
+        if (filters.severity) list = list.filter(i => i.severity === filters.severity);
+        if (filters.q) list = list.filter(i => i.title.toLowerCase().includes(filters.q.toLowerCase()));
+        return list;
+      }, [issues, filters, quickTab]);
+
+      const paginated = filtered.slice((page-1)*PAGE_SIZE, page*PAGE_SIZE);
+      const totalPages = Math.ceil(filtered.length / PAGE_SIZE);
+      const counts = {
+        all: issues.length,
+        mine: issues.filter(i => i.createdBy === "tester.mario").length,
+        retest: issues.filter(i => i.status === "RETEST").length,
+        high: issues.filter(i => ["BLOCKER","HIGH"].includes(i.severity) && !["CLOSED","RESOLVED"].includes(i.status)).length
+      };
+
+      return (
+        <div>
+          <div className="row mb-16" style={{flexWrap:"wrap", gap:12}}>
+            <div>
+              <div className="section-title">Segnalazioni UAT</div>
+              <div className="section-sub">{filtered.length} segnalazioni trovate</div>
+            </div>
+            <div style={{marginLeft:"auto", display:"flex", gap:8}}>
+              <button className="btn btn-secondary btn-sm">⬇ Export CSV</button>
+              <button className="btn btn-primary" onClick={onCreate}>＋ Nuova segnalazione</button>
+            </div>
+          </div>
+
+          <div className="card">
+            <div className="qtabs">
+              {[["all","Tutte"],["mine","Le mie"],["retest","Da re-testare"],["high","Alte priorità"]].map(([k,l]) => (
+                <button key={k} className={`qtab ${quickTab===k?"active":""}`} onClick={()=>{setQuickTab(k);setPage(1);}}>
+                  {l} <span className="qtab-count">{counts[k]}</span>
+                </button>
+              ))}
+            </div>
+
+            <div className="filters-row">
+              <div className="filter-group">
+                <label>Domain/Stream</label>
+                <select value={filters.domainStream} onChange={e=>setFilter("domainStream",e.target.value)}>
+                  <option value="">Tutti</option>
+                  <option value="CONTABILITA">Contabilità</option>
+                  <option value="PROCUREMENT">Procurement</option>
+                </select>
+              </div>
+              <div className="filter-group">
+                <label>Ambiente</label>
+                <select value={filters.environment} onChange={e=>setFilter("environment",e.target.value)}>
+                  <option value="">Tutti</option>
+                  <option value="SVI">SVI</option>
+                  <option value="CALL">CALL</option>
+                </select>
+              </div>
+              <div className="filter-group">
+                <label>Soluzione</label>
+                <select value={filters.solutionType} onChange={e=>setFilter("solutionType",e.target.value)}>
+                  <option value="">Tutti</option>
+                  <option value="SaaS">SaaS</option>
+                  <option value="PaaS">PaaS</option>
+                </select>
+              </div>
+              <div className="filter-group">
+                <label>Stato</label>
+                <select value={filters.status} onChange={e=>setFilter("status",e.target.value)}>
+                  <option value="">Tutti</option>
+                  {Object.entries(STATUS_CONFIG).map(([k,v]) => <option key={k} value={k}>{v.label}</option>)}
+                </select>
+              </div>
+              <div className="filter-group">
+                <label>Severity</label>
+                <select value={filters.severity} onChange={e=>setFilter("severity",e.target.value)}>
+                  <option value="">Tutte</option>
+                  {Object.entries(SEVERITY_CONFIG).map(([k,v]) => <option key={k} value={k}>{v.label}</option>)}
+                </select>
+              </div>
+              <div className="filter-group" style={{flex:1, minWidth:200}}>
+                <label>Cerca nel titolo</label>
+                <input type="text" placeholder="🔍 Cerca..." value={filters.q} onChange={e=>setFilter("q",e.target.value)} style={{width:"100%"}} />
+              </div>
+              <button className="btn btn-ghost btn-sm" onClick={()=>{setFilters({domainStream:"",environment:"",solutionType:"",status:"",severity:"",q:""});setQuickTab("all");setPage(1);}}>✕ Reset</button>
+            </div>
+
+            <div className="table-wrap">
+              {paginated.length===0 ? (
+                <div className="empty-state">
+                  <div className="empty-state-icon">📭</div>
+                  <div>Nessuna segnalazione trovata con i filtri selezionati.</div>
+                </div>
+              ) : (
+                <table>
+                  <thead>
+                    <tr>
+                      <th>ID</th><th>Titolo</th><th>Stream</th><th>Env</th><th>Tipo</th><th>Severity</th><th>Stato</th><th>Assegnatario</th><th>Aggiornato</th><th>Azioni</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {paginated.map(issue => (
+                      <tr key={issue.issueId}>
+                        <td><span className="id-link" onClick={()=>onOpen(issue.issueId)}>#{issue.issueId}</span></td>
+                        <td style={{maxWidth:260}}>
+                          <div style={{fontWeight:500,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",maxWidth:260}} title={issue.title}>{issue.title}</div>
+                        </td>
+                        <td><span className="badge" style={{background:issue.domainStream==="CONTABILITA"?"#e0f2fe":"#fce7f3",color:issue.domainStream==="CONTABILITA"?"#0369a1":"#be185d"}}>{DOMAIN_LABELS[issue.domainStream]}</span></td>
+                        <td><span className="badge" style={{background:"#f1f5f9",color:"#475569"}}>{issue.environment}</span></td>
+                        <td><span style={{color:"var(--ink3)",fontSize:12}}>{RECORD_TYPE_LABELS[issue.recordType]}</span></td>
+                        <td><SeverityBadge severity={issue.severity} /></td>
+                        <td><StatusBadge status={issue.status} /></td>
+                        <td>{issue.assignee ? <span style={{display:"flex",alignItems:"center",gap:4}}><Avatar name={issue.assignee} /><span style={{fontSize:12}}>{issue.assignee}</span></span> : <span style={{color:"var(--ink3)"}}>—</span>}</td>
+                        <td><span style={{color:"var(--ink3)",fontSize:12}} title={fmtDate(issue.updatedOn)}>{fmtRelative(issue.updatedOn)}</span></td>
+                        <td><button className="btn btn-secondary btn-sm" onClick={()=>onOpen(issue.issueId)}>Apri</button></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+
+            {totalPages > 1 && (
+              <div className="pagination">
+                <span className="page-info">Mostrando {((page-1)*PAGE_SIZE)+1}–{Math.min(page*PAGE_SIZE,filtered.length)} di {filtered.length}</span>
+                <button className="btn btn-secondary btn-sm" disabled={page===1} onClick={()=>setPage(p=>p-1)}>← Prec</button>
+                {Array.from({length:totalPages},(_,i) => (
+                  <button key={i} className={`btn btn-sm ${page===i+1?"btn-primary":"btn-secondary"}`} onClick={()=>setPage(i+1)}>{i+1}</button>
+                ))}
+                <button className="btn btn-secondary btn-sm" disabled={page===totalPages} onClick={()=>setPage(p=>p+1)}>Succ →</button>
+              </div>
+            )}
+          </div>
+        </div>
+      );
+    };
+
+    // ─── ISSUE CREATE ─────────────────────────────────────────────────────────
+    const IssueCreate = ({ onBack, onSave }) => {
+      const [form, setForm] = useState({
+        solutionType:"SaaS", applicationModule:"", environment:"", domainStream:"",
+        useCaseCode:"", pageUrl:"", tenantPod:"", appVersion:"",
+        title:"", recordType:"", severity:"", priority:"", frequency:"",
+        impactFlags:[], expectedBehavior:"", actualBehavior:"", errorMessage:"",
+        prerequisites:"", stepsToReproduce:"", reproducible:true, notes:"",
+      });
+      const [showWarning, setShowWarning] = useState(false);
+      const set = (k,v) => setForm(f=>({...f,[k]:v}));
+      const toggleImpact = (flag) => set("impactFlags", form.impactFlags.includes(flag) ? form.impactFlags.filter(f=>f!==flag) : [...form.impactFlags,flag]);
+      const filteredUseCases = MOCK_USE_CASES.filter(u => !form.domainStream || u.domainStream===form.domainStream);
+
+      const handleSubmit = (status) => {
+        if (!form.solutionType||!form.applicationModule||!form.environment||!form.domainStream||!form.title||!form.recordType||!form.severity||!form.expectedBehavior||!form.actualBehavior||!form.stepsToReproduce)
+          return alert("Compilare tutti i campi obbligatori (*)");
+        if (["BLOCKER","HIGH"].includes(form.severity) && !showWarning) { setShowWarning(true); return; }
+        onSave({...form, status:status==="draft"?"DRAFT":"NEW", impactFlags:form.impactFlags.join(",")});
+      };
+
+      return (
+        <div>
+          <div className="breadcrumb">
+            <a onClick={onBack}>Home</a><span className="breadcrumb-sep">/</span>
+            <a onClick={onBack}>Segnalazioni</a><span className="breadcrumb-sep">/</span>
+            <span>Nuova segnalazione</span>
+          </div>
+
+          <div className="row mb-16" style={{flexWrap:"wrap",gap:12}}>
+            <div className="section-title">Nuova segnalazione UAT</div>
+            <div style={{marginLeft:"auto",display:"flex",gap:8}}>
+              <button className="btn btn-secondary" onClick={onBack}>Annulla</button>
+              <button className="btn btn-secondary" onClick={()=>handleSubmit("draft")}>Salva bozza</button>
+              <button className="btn btn-primary" onClick={()=>handleSubmit("new")}>Invia ↗</button>
+            </div>
+          </div>
+
+          {showWarning && (
+            <div className="warning-box mb-16">
+              <span>⚠️</span>
+              <div>
+                <strong>Attenzione:</strong> per severity BLOCKER/HIGH è fortemente consigliato allegare screenshot o log.
+                <div style={{marginTop:8,display:"flex",gap:8}}>
+                  <button className="btn btn-secondary btn-sm" onClick={()=>setShowWarning(false)}>Aggiungi allegato</button>
+                  <button className="btn btn-primary btn-sm" onClick={()=>{setShowWarning(false);onSave({...form,status:"NEW",impactFlags:form.impactFlags.join(",")});}}>Invia comunque</button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Card A */}
+          <div className="card mb-16">
+            <div className="card-body">
+              <div className="form-section-title">A — Contesto</div>
+              <div className="form-grid">
+                <div className="form-group full">
+                  <label>Tipo soluzione <span className="required-star">*</span></label>
+                  <div className="radio-group">
+                    {["SaaS","PaaS"].map(v=>(
+                      <label key={v} className="radio-item">
+                        <input type="radio" name="solutionType" value={v} checked={form.solutionType===v} onChange={()=>set("solutionType",v)} /> {v}
+                      </label>
+                    ))}
+                  </div>
+                </div>
+                <div className="form-group">
+                  <label>Applicazione/Modulo <span className="required-star">*</span></label>
+                  <select value={form.applicationModule} onChange={e=>set("applicationModule",e.target.value)}>
+                    <option value="">Seleziona...</option>
+                    <option>Fusion Payables</option><option>Fusion Receivables</option>
+                    <option>Fusion Procurement</option><option>VBCS Custom App</option>
+                  </select>
+                </div>
+                <div className="form-group">
+                  <label>Ambiente <span className="required-star">*</span></label>
+                  <select value={form.environment} onChange={e=>set("environment",e.target.value)}>
+                    <option value="">Seleziona...</option><option>SVI</option><option>CALL</option>
+                  </select>
+                </div>
+                <div className="form-group">
+                  <label>Domain/Stream <span className="required-star">*</span></label>
+                  <select value={form.domainStream} onChange={e=>{set("domainStream",e.target.value);set("useCaseCode","");}}>
+                    <option value="">Seleziona...</option>
+                    <option value="CONTABILITA">Contabilità</option><option value="PROCUREMENT">Procurement</option>
+                  </select>
+                </div>
+                <div className="form-group">
+                  <label>Use Case</label>
+                  <select value={form.useCaseCode} onChange={e=>set("useCaseCode",e.target.value)} disabled={!form.domainStream}>
+                    <option value="">Seleziona use case...</option>
+                    {filteredUseCases.map(u=><option key={u.useCaseCode} value={u.useCaseCode}>{u.useCaseCode} — {u.useCaseTitle}</option>)}
+                  </select>
+                </div>
+                <div className="form-group">
+                  <label>URL/Pagina</label>
+                  <input type="text" value={form.pageUrl} onChange={e=>set("pageUrl",e.target.value)} placeholder="https://..." />
+                </div>
+                {form.solutionType==="SaaS" && <div className="form-group"><label>Tenant/Pod</label><input type="text" value={form.tenantPod} onChange={e=>set("tenantPod",e.target.value)} placeholder="es. tenant1.oraclecloud.com" /></div>}
+                {form.solutionType==="PaaS" && <div className="form-group"><label>App Version</label><input type="text" value={form.appVersion} onChange={e=>set("appVersion",e.target.value)} placeholder="es. 2.1.4" /></div>}
+              </div>
+            </div>
+          </div>
+
+          {/* Card B */}
+          <div className="card mb-16">
+            <div className="card-body">
+              <div className="form-section-title">B — Descrizione</div>
+              <div className="form-grid">
+                <div className="form-group full">
+                  <label>Titolo <span className="required-star">*</span></label>
+                  <input type="text" value={form.title} onChange={e=>set("title",e.target.value)} placeholder="Titolo breve e descrittivo (max 120 caratteri)" maxLength={120} style={{width:"100%"}} />
+                  <span style={{fontSize:11,color:"var(--ink3)",marginTop:3}}>{form.title.length}/120 caratteri</span>
+                </div>
+                <div className="form-group">
+                  <label>Tipo record <span className="required-star">*</span></label>
+                  <select value={form.recordType} onChange={e=>set("recordType",e.target.value)}>
+                    <option value="">Seleziona...</option>
+                    {Object.entries(RECORD_TYPE_LABELS).map(([k,v])=><option key={k} value={k}>{v}</option>)}
+                  </select>
+                </div>
+                <div className="form-group">
+                  <label>Severity <span className="required-star">*</span></label>
+                  <select value={form.severity} onChange={e=>set("severity",e.target.value)}>
+                    <option value="">Seleziona...</option>
+                    {Object.entries(SEVERITY_CONFIG).map(([k,v])=><option key={k} value={k}>{v.label}</option>)}
+                  </select>
+                </div>
+                <div className="form-group">
+                  <label>Priorità</label>
+                  <select value={form.priority} onChange={e=>set("priority",e.target.value)}>
+                    <option value="">—</option><option>P1</option><option>P2</option><option>P3</option>
+                  </select>
+                </div>
+                <div className="form-group">
+                  <label>Frequenza</label>
+                  <select value={form.frequency} onChange={e=>set("frequency",e.target.value)}>
+                    <option value="">—</option>
+                    <option value="ALWAYS">Sempre</option><option value="OFTEN">Spesso</option>
+                    <option value="RARELY">Raramente</option><option value="ONCE">Prima volta</option>
+                  </select>
+                </div>
+                <div className="form-group full">
+                  <label>Impatti</label>
+                  <div className="checkbox-group">
+                    {[["ProcessoBloccato","Processo bloccato"],["Dati","Dati"],["Performance","Performance"],["UX","UX"],["Compliance","Compliance"]].map(([k,l])=>(
+                      <label key={k} className="checkbox-item"><input type="checkbox" checked={form.impactFlags.includes(k)} onChange={()=>toggleImpact(k)} /> {l}</label>
+                    ))}
+                  </div>
+                </div>
+                <div className="form-group full">
+                  <label>Comportamento atteso <span className="required-star">*</span></label>
+                  <textarea value={form.expectedBehavior} onChange={e=>set("expectedBehavior",e.target.value)} placeholder="Descrivere il comportamento atteso..." style={{width:"100%"}} />
+                </div>
+                <div className="form-group full">
+                  <label>Comportamento osservato <span className="required-star">*</span></label>
+                  <textarea value={form.actualBehavior} onChange={e=>set("actualBehavior",e.target.value)} placeholder="Descrivere cosa è successo invece..." style={{width:"100%"}} />
+                </div>
+                <div className="form-group full">
+                  <label>Messaggio errore</label>
+                  <textarea value={form.errorMessage} onChange={e=>set("errorMessage",e.target.value)} placeholder="Incollare eventuali messaggi di errore..." style={{width:"100%",fontFamily:"var(--mono)",fontSize:12}} />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Card C */}
+          <div className="card mb-16">
+            <div className="card-body">
+              <div className="form-section-title">C — Riproducibilità</div>
+              <div className="form-grid">
+                <div className="form-group full">
+                  <label>Prerequisiti</label>
+                  <textarea value={form.prerequisites} onChange={e=>set("prerequisites",e.target.value)} placeholder="Condizioni necessarie per riprodurre il problema..." style={{width:"100%"}} />
+                </div>
+                <div className="form-group full">
+                  <label>Passi per riprodurre <span className="required-star">*</span></label>
+                  <textarea value={form.stepsToReproduce} onChange={e=>set("stepsToReproduce",e.target.value)} placeholder={"1) Primo passo\n2) Secondo passo\n3) ..."} style={{width:"100%"}} />
+                </div>
+                <div className="form-group full">
+                  <div className="switch-row">
+                    <label style={{marginBottom:0}}>Riproducibile</label>
+                    <label className="switch">
+                      <input type="checkbox" checked={form.reproducible} onChange={e=>set("reproducible",e.target.checked)} />
+                      <span className="slider"></span>
+                    </label>
+                    <span>{form.reproducible?"Sì":"No"}</span>
+                  </div>
+                </div>
+                {!form.reproducible && (
+                  <div className="form-group full">
+                    <label>Note aggiuntive <span className="required-star">*</span></label>
+                    <textarea value={form.notes} onChange={e=>set("notes",e.target.value)} placeholder="Se non riproducibile, fornire maggiori dettagli..." style={{width:"100%"}} />
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Card D */}
+          <div className="card mb-16">
+            <div className="card-body">
+              <div className="form-section-title">D — Evidenze</div>
+              <div className="file-drop" onClick={()=>alert("Funzione di upload disponibile nell'app reale")}>
+                <div style={{fontSize:28,marginBottom:8}}>📎</div>
+                <div>Trascina file qui o <strong>clicca per selezionare</strong></div>
+                <div style={{fontSize:11,color:"var(--ink3)",marginTop:4}}>Screenshot, log, export (max 10MB per file)</div>
+              </div>
+              {["BLOCKER","HIGH"].includes(form.severity) && (
+                <div style={{fontSize:11,color:"#b45309",marginTop:8}}>⚠ Per severity BLOCKER/HIGH è fortemente consigliato allegare screenshot o log.</div>
+              )}
+            </div>
+          </div>
+
+          <div style={{display:"flex",justifyContent:"flex-end",gap:8,marginTop:8}}>
+            <button className="btn btn-secondary" onClick={onBack}>Annulla</button>
+            <button className="btn btn-secondary" onClick={()=>handleSubmit("draft")}>Salva bozza</button>
+            <button className="btn btn-primary" onClick={()=>handleSubmit("new")}>Invia ↗</button>
+          </div>
+        </div>
+      );
+    };
+
+    // ─── ISSUE DETAIL ─────────────────────────────────────────────────────────
+    const IssueDetail = ({ issue, onBack, onTransition, onComment }) => {
+      const [activeTab, setActiveTab] = useState("detail");
+      const [modalAction, setModalAction] = useState(null);
+      const [newComment, setNewComment] = useState("");
+      const [commentVisibility, setCommentVisibility] = useState("PUBLIC");
+      const useCase = MOCK_USE_CASES.find(u => u.useCaseCode === issue.useCaseCode);
+
+      const confirmTransition = (data) => { setModalAction(null); onTransition(issue.issueId, data); };
+      const submitComment = () => { if(!newComment.trim()) return; onComment(issue.issueId, newComment, commentVisibility); setNewComment(""); };
+
+      const workflowButtons = () => {
+        const s = issue.status;
+        return <>
+          {s==="IN_PROGRESS" && <button className="btn btn-teal" onClick={()=>setModalAction("PROPOSE_SOLUTION")}>✓ Proponi soluzione</button>}
+          {s==="SOLUTION_PROPOSED" && <button className="btn btn-purple" onClick={()=>setModalAction("SEND_TO_RETEST")}>🔁 Invia in re-test</button>}
+          {s==="RETEST" && <><button className="btn btn-green" onClick={()=>setModalAction("CONFIRM_RESOLUTION")}>✔ Conferma PASS</button><button className="btn btn-orange" onClick={()=>setModalAction("REOPEN_FAIL")}>✗ FAIL / Riapri</button></>}
+          {s==="RESOLVED" && <button className="btn btn-secondary" onClick={()=>setModalAction("CLOSE")}>🔒 Chiudi</button>}
+        </>;
+      };
+
+      return (
+        <div>
+          {modalAction && <TransitionModal action={modalAction} issue={issue} onConfirm={confirmTransition} onClose={()=>setModalAction(null)} />}
+          <div className="breadcrumb">
+            <a onClick={onBack}>Home</a><span className="breadcrumb-sep">/</span>
+            <a onClick={onBack}>Segnalazioni</a><span className="breadcrumb-sep">/</span>
+            <span className="mono">#{issue.issueId}</span>
+          </div>
+
+          <div className="card">
+            <div className="detail-header">
+              <div className="detail-title">#{issue.issueId} — {issue.title}</div>
+              <div className="detail-meta">
+                <StatusBadge status={issue.status} />
+                <SeverityBadge severity={issue.severity} />
+                <span className="badge" style={{background:"#f1f5f9",color:"#475569"}}>{issue.environment}</span>
+                <span className="badge" style={{background:issue.domainStream==="CONTABILITA"?"#e0f2fe":"#fce7f3",color:issue.domainStream==="CONTABILITA"?"#0369a1":"#be185d"}}>{DOMAIN_LABELS[issue.domainStream]}</span>
+                <span className="badge" style={{background:"#f0fdf4",color:"#166534"}}>{issue.solutionType}</span>
+                <span className="dot"></span>
+                <span className="meta-item">📅 {fmtDate(issue.createdOn)}</span>
+                <span className="meta-item">👤 {issue.createdBy}</span>
+                {issue.assignee && <span className="meta-item"><Avatar name={issue.assignee} /> {issue.assignee}</span>}
+              </div>
+            </div>
+
+            <div className="actions-bar">
+              {workflowButtons()}
+              <div style={{marginLeft:"auto",display:"flex",gap:8}}>
+                <button className="btn btn-secondary btn-sm">✏ Modifica</button>
+              </div>
+            </div>
+
+            <div style={{padding:"0 20px"}}>
+              <div className="tabs">
+                {[["detail","Dettaglio"],["attachments","Allegati"],["comments","Commenti"],["workflow","Workflow & Audit"]].map(([k,l])=>(
+                  <div key={k} className={`tab ${activeTab===k?"active":""}`} onClick={()=>setActiveTab(k)}>{l}</div>
+                ))}
+              </div>
+            </div>
+
+            <div className="card-body">
+              {activeTab==="detail" && (
+                <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:24}}>
+                  <div>
+                    <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12,marginBottom:16}}>
+                      {[["Tipo record",RECORD_TYPE_LABELS[issue.recordType]],["Priorità",issue.priority||"—"],["Frequenza",issue.frequency||"—"],["Soluzione",issue.solutionType],["Ambiente",issue.environment],["Use Case",issue.useCaseCode||"—"]].map(([k,v])=>(
+                        <div key={k}><div style={{color:"var(--ink3)",fontSize:12,marginBottom:2}}>{k}</div><div style={{fontWeight:500}}>{v}</div></div>
+                      ))}
+                    </div>
+                    {issue.impactFlags && <div>
+                      <div style={{color:"var(--ink3)",fontSize:12,marginBottom:6}}>Impatti</div>
+                      <div style={{display:"flex",flexWrap:"wrap",gap:4}}>
+                        {issue.impactFlags.split(",").filter(Boolean).map(f=><span key={f} className="badge" style={{background:"#fef3c7",color:"#92400e"}}>{f}</span>)}
+                      </div>
+                    </div>}
+                  </div>
+                  <div>
+                    {useCase && <div className="card" style={{padding:14,background:"#f8f9fa",marginBottom:16}}>
+                      <div style={{fontSize:11,fontWeight:700,textTransform:"uppercase",letterSpacing:".5px",color:"var(--ink3)",marginBottom:4}}>Use Case</div>
+                      <div style={{fontWeight:600}}>{useCase.useCaseTitle}</div>
+                      <div style={{fontSize:12,color:"var(--ink3)",marginTop:4}}>Owner: <strong>{useCase.ownerUserName}</strong> — {useCase.ownerEmail}</div>
+                    </div>}
+                  </div>
+                  <div style={{gridColumn:"1 / -1"}}>
+                    {[["Comportamento atteso",issue.expectedBehavior],["Comportamento osservato",issue.actualBehavior],issue.errorMessage?["Messaggio errore",issue.errorMessage]:null,["Prerequisiti",issue.prerequisites],["Passi per riprodurre",issue.stepsToReproduce]].filter(Boolean).map(([k,v])=>v?(
+                      <div key={k} style={{marginBottom:16}}>
+                        <div style={{color:"var(--ink3)",fontSize:12,fontWeight:600,marginBottom:4}}>{k}</div>
+                        <div style={{background:"#f8f9fa",border:"1px solid var(--border)",borderRadius:4,padding:"10px 12px",whiteSpace:"pre-wrap",fontFamily:k==="Messaggio errore"?"var(--mono)":"inherit",fontSize:k==="Messaggio errore"?12:13}}>{v}</div>
+                      </div>
+                    ):null)}
+                  </div>
+                </div>
+              )}
+
+              {activeTab==="attachments" && (
+                <div>
+                  <div className="file-drop mb-16" onClick={()=>alert("Upload disponibile nell'app reale")}>
+                    <div style={{fontSize:24,marginBottom:6}}>📎</div>
+                    <div>Aggiungi allegati (screenshot, log, export)</div>
+                  </div>
+                  <div className="empty-state"><div className="empty-state-icon">📂</div><div>Nessun allegato presente.</div></div>
+                </div>
+              )}
+
+              {activeTab==="comments" && (
+                <div>
+                  <div style={{marginBottom:16}}>
+                    <textarea value={newComment} onChange={e=>setNewComment(e.target.value)} placeholder="Aggiungi un commento..." style={{width:"100%",marginBottom:8}} rows={3} />
+                    <div style={{display:"flex",alignItems:"center",gap:10}}>
+                      <div className="radio-group">
+                        <label className="radio-item"><input type="radio" checked={commentVisibility==="PUBLIC"} onChange={()=>setCommentVisibility("PUBLIC")} /> Pubblico</label>
+                        <label className="radio-item"><input type="radio" checked={commentVisibility==="INTERNAL"} onChange={()=>setCommentVisibility("INTERNAL")} /> Interno</label>
+                      </div>
+                      <button className="btn btn-primary btn-sm" style={{marginLeft:"auto"}} onClick={submitComment}>Invia commento</button>
+                    </div>
+                  </div>
+                  {issue.comments && issue.comments.length>0 ? issue.comments.map(c=>(
+                    <div key={c.commentId} className="comment">
+                      <div className="comment-header">
+                        <Avatar name={c.commentBy} /><span className="comment-author">{c.commentBy}</span>
+                        <span className="comment-date">{fmtDate(c.commentOn)}</span>
+                        {c.visibility==="INTERNAL" && <span className="internal-badge">INTERNO</span>}
+                      </div>
+                      <div style={{fontSize:13,color:"var(--ink)"}}>{c.commentText}</div>
+                    </div>
+                  )) : <div className="empty-state"><div className="empty-state-icon">💬</div><div>Nessun commento ancora.</div></div>}
+                </div>
+              )}
+
+              {activeTab==="workflow" && (
+                <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:24}}>
+                  {issue.resolutionNotes && <div className="card" style={{padding:16}}>
+                    <div style={{fontWeight:700,marginBottom:12,borderBottom:"2px solid #0f766e",paddingBottom:6}}>✓ Soluzione proposta</div>
+                    <div style={{marginBottom:8}}><span style={{color:"var(--ink3)"}}>Note: </span>{issue.resolutionNotes}</div>
+                    {issue.fixVersion && <div><span style={{color:"var(--ink3)"}}>Fix Version: </span><span style={{fontFamily:"var(--mono)"}}>{issue.fixVersion}</span></div>}
+                    {issue.fixEnvironment && <div><span style={{color:"var(--ink3)"}}>Fix Env: </span>{issue.fixEnvironment}</div>}
+                  </div>}
+
+                  {(issue.retestAssignedTo||issue.retestOutcome) && <div className="card" style={{padding:16}}>
+                    <div style={{fontWeight:700,marginBottom:12,borderBottom:"2px solid #7c3aed",paddingBottom:6}}>🔁 Re-test</div>
+                    {issue.retestAssignedTo && <div style={{marginBottom:8}}><span style={{color:"var(--ink3)"}}>Assegnato a: </span><strong>{issue.retestAssignedTo}</strong></div>}
+                    {issue.retestInstructions && <div style={{marginBottom:8}}><span style={{color:"var(--ink3)"}}>Istruzioni: </span>{issue.retestInstructions}</div>}
+                    {issue.retestOutcome && <div style={{marginBottom:8}}><span style={{color:"var(--ink3)"}}>Esito: </span><span className="badge" style={{background:issue.retestOutcome==="PASS"?"#dcfce7":"#fee2e2",color:issue.retestOutcome==="PASS"?"#15803d":"#991b1b"}}>{issue.retestOutcome}</span></div>}
+                    {issue.retestNotes && <div><span style={{color:"var(--ink3)"}}>Note: </span>{issue.retestNotes}</div>}
+                  </div>}
+
+                  {issue.closureReason && <div className="card" style={{padding:16}}>
+                    <div style={{fontWeight:700,marginBottom:12,borderBottom:"2px solid #6b7280",paddingBottom:6}}>🔒 Chiusura</div>
+                    <div><span style={{color:"var(--ink3)"}}>Motivo: </span>{CLOSURE_LABELS[issue.closureReason]||issue.closureReason}</div>
+                    {issue.closedOn && <div><span style={{color:"var(--ink3)"}}>Data: </span>{fmtDate(issue.closedOn)}</div>}
+                    {issue.closedBy && <div><span style={{color:"var(--ink3)"}}>Chiuso da: </span>{issue.closedBy}</div>}
+                  </div>}
+
+                  {issue.statusHistory && issue.statusHistory.length>0 && (
+                    <div style={{gridColumn:"1 / -1"}}>
+                      <div style={{fontWeight:700,marginBottom:12,fontSize:13}}>📋 Storico stati</div>
+                      <div className="timeline">
+                        {issue.statusHistory.map((h,i)=>(
+                          <div key={i} className="timeline-item">
+                            <div className="timeline-dot" style={{background:STATUS_CONFIG[h.newStatus]?.color||"var(--red)"}} />
+                            <div className="timeline-content">
+                              <div className="timeline-meta">{fmtDate(h.changedOn)} · <strong>{h.changedBy}</strong></div>
+                              <div style={{fontSize:13}}>
+                                {h.oldStatus ? <><StatusBadge status={h.oldStatus} /> → <StatusBadge status={h.newStatus} /></> : <StatusBadge status={h.newStatus} />}
+                                {h.note && <span style={{color:"var(--ink3)"}}> · {h.note}</span>}
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    // ─── APP ROOT ─────────────────────────────────────────────────────────────
+    function App() {
+      const [issues, setIssues] = useState(INITIAL_ISSUES);
+      const [page, setPage] = useState("list");
+      const [selectedId, setSelectedId] = useState(null);
+      const [notification, setNotification] = useState("");
+
+      const notify = (msg) => { setNotification(msg); setTimeout(()=>setNotification(""), 3000); };
+      const openIssue = (id) => { setSelectedId(id); setPage("detail"); };
+
+      const handleSave = (formData) => {
+        const newId = Math.max(...issues.map(i=>i.issueId)) + 1;
+        const newIssue = {
+          ...formData, issueId:newId, createdBy:"tester.mario",
+          createdOn:new Date().toISOString(), updatedOn:new Date().toISOString(),
+          assignee:"", comments:[],
+          statusHistory:[{oldStatus:null,newStatus:formData.status,changedOn:new Date().toISOString(),changedBy:"tester.mario",note:"Issue creata"}],
+          resolutionNotes:"",fixVersion:"",fixEnvironment:"",retestAssignedTo:"",
+          retestInstructions:"",retestOutcome:"",retestNotes:"",closureReason:"",
+        };
+        setIssues(prev=>[newIssue,...prev]);
+        notify(`Segnalazione #${newId} ${formData.status==="DRAFT"?"salvata come bozza":"inviata con successo"}`);
+        setPage("list");
+      };
+
+      const handleTransition = (issueId, data) => {
+        const STATUS_MAP = { PROPOSE_SOLUTION:"SOLUTION_PROPOSED", SEND_TO_RETEST:"RETEST", CONFIRM_RESOLUTION:"RESOLVED", REOPEN_FAIL:"IN_PROGRESS", CLOSE:"CLOSED" };
+        const newStatus = STATUS_MAP[data.action];
+        const uc = issues.find(i=>i.issueId===issueId)?.useCaseCode;
+        const owner = uc ? MOCK_USE_CASES.find(u=>u.useCaseCode===uc)?.ownerUserName : null;
+        setIssues(prev=>prev.map(i=>{
+          if(i.issueId!==issueId) return i;
+          const histEntry = {oldStatus:i.status,newStatus,changedOn:new Date().toISOString(),changedBy:"current.user",note:""};
+          return {
+            ...i, status:newStatus, updatedOn:new Date().toISOString(),
+            statusHistory:[...(i.statusHistory||[]),histEntry],
+            ...(data.action==="PROPOSE_SOLUTION"?{resolutionNotes:data.notes,fixVersion:data.fixVersion,fixEnvironment:data.fixEnv}:{}),
+            ...(data.action==="SEND_TO_RETEST"?{retestAssignedTo:owner||i.createdBy,retestInstructions:data.retestInstructions}:{}),
+            ...(data.action==="CONFIRM_RESOLUTION"?{retestOutcome:"PASS",retestNotes:data.notes,resolvedOn:new Date().toISOString(),resolvedBy:"current.user"}:{}),
+            ...(data.action==="REOPEN_FAIL"?{retestOutcome:"FAIL",retestNotes:data.notes}:{}),
+            ...(data.action==="CLOSE"?{closureReason:data.closureReason,closedOn:new Date().toISOString(),closedBy:"current.user"}:{}),
+          };
+        }));
+        const msgs = { PROPOSE_SOLUTION:"Soluzione proposta inviata", SEND_TO_RETEST:`Re-test assegnato a ${owner||"reporter"}`, CONFIRM_RESOLUTION:"Issue risolta (PASS)", REOPEN_FAIL:"Issue riaperta (FAIL)", CLOSE:"Issue chiusa" };
+        notify(msgs[data.action]||"Transizione completata");
+      };
+
+      const handleComment = (issueId, text, visibility) => {
+        setIssues(prev=>prev.map(i=>{
+          if(i.issueId!==issueId) return i;
+          const nc = {commentId:Date.now(),commentText:text,visibility,commentOn:new Date().toISOString(),commentBy:"current.user"};
+          return {...i,comments:[...(i.comments||[]),nc]};
+        }));
+        notify("Commento aggiunto");
+      };
+
+      const selectedIssue = issues.find(i=>i.issueId===selectedId);
+
+      return (
+        <div className="app-shell">
+          <header className="topbar">
+            <div className="topbar-logo" onClick={()=>setPage("list")}>
+              <span>UAT</span>Tracker
+            </div>
+            <span className="topbar-badge">DEMO</span>
+            <div style={{marginLeft:"auto",display:"flex",gap:16,alignItems:"center"}}>
+              <span style={{fontSize:12,opacity:.6}}>Oracle VBCS · ATP</span>
+              <Avatar name="current.user" />
+            </div>
+          </header>
+
+          <main className="content">
+            {page==="list" && <IssueList issues={issues} onOpen={openIssue} onCreate={()=>setPage("create")} />}
+            {page==="create" && <IssueCreate onBack={()=>setPage("list")} onSave={handleSave} />}
+            {page==="detail" && selectedIssue && <IssueDetail issue={selectedIssue} onBack={()=>setPage("list")} onTransition={handleTransition} onComment={handleComment} />}
+          </main>
+
+          {notification && (
+            <div className="notification">✓ {notification}</div>
+          )}
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+  </script>
+</body>
+</html>

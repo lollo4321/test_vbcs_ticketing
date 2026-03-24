@@ -1,77 +1,758 @@
 /*
   APP.CSS — Shared styles for UAT Ticketing VBCS pages.
-  In VBCS: upload to resources/css/ and reference in app-flow.json
-  or import via <link> in each page's HTML.
+  Design sourced from the UAT Tracker sample (uat-tracker 1.html).
+  In VBCS: upload to resources/css/ and reference via
+  <link rel="stylesheet" href="css/app.css"> in each page.
 */
+
+/* ──────────────────────────────────────
+   CSS Custom Properties (Design Tokens)
+   ────────────────────────────────────── */
+:root {
+  --uat-red: #c0392b;
+  --uat-red-dark: #96281b;
+  --uat-red-light: #fdedec;
+  --uat-ink: #1a1a2e;
+  --uat-ink2: #2c2c54;
+  --uat-ink3: #555;
+  --uat-border: #e2e6ea;
+  --uat-bg: #f7f8fc;
+  --uat-white: #fff;
+  --uat-mono: 'IBM Plex Mono', monospace;
+  --uat-sans: 'IBM Plex Sans', sans-serif;
+  --uat-radius: 6px;
+  --uat-shadow: 0 1px 4px rgba(0,0,0,.08);
+}
+
+/* ──────────────────────────────────────
+   Base / Typography overrides
+   ────────────────────────────────────── */
+.uat-page {
+  font-family: var(--uat-sans);
+  background: var(--uat-bg);
+  color: var(--uat-ink);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* ──────────────────────────────────────
+   Topbar
+   Usage: <div class="uat-topbar">
+   ────────────────────────────────────── */
+.uat-topbar {
+  background: var(--uat-ink);
+  color: #fff;
+  padding: 0 24px;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  border-bottom: 3px solid var(--uat-red);
+}
+
+.uat-topbar-logo {
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: .5px;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.uat-topbar-logo span {
+  color: var(--uat-red);
+}
+
+.uat-topbar-badge {
+  background: var(--uat-red);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 20px;
+  letter-spacing: .5px;
+}
+
+/* ──────────────────────────────────────
+   Content container
+   ────────────────────────────────────── */
+.uat-content {
+  flex: 1;
+  padding: 24px;
+  max-width: 1280px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.uat-content-narrow {
+  flex: 1;
+  padding: 24px;
+  max-width: 960px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+/* ──────────────────────────────────────
+   Card
+   Usage: <div class="uat-card">
+   ────────────────────────────────────── */
+.uat-card {
+  background: var(--uat-white);
+  border: 1px solid var(--uat-border);
+  border-radius: var(--uat-radius);
+  box-shadow: var(--uat-shadow);
+}
+
+.uat-card-header {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--uat-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.uat-card-body {
+  padding: 20px;
+}
+
+/* ──────────────────────────────────────
+   Buttons
+   Usage: <button class="uat-btn uat-btn-primary">
+   ────────────────────────────────────── */
+.uat-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--uat-sans);
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: var(--uat-radius);
+  border: 1.5px solid transparent;
+  cursor: pointer;
+  padding: 7px 14px;
+  transition: all .15s;
+  white-space: nowrap;
+}
+
+.uat-btn-primary   { background: var(--uat-red); color: #fff; border-color: var(--uat-red); }
+.uat-btn-primary:hover { background: var(--uat-red-dark); border-color: var(--uat-red-dark); }
+.uat-btn-secondary { background: #fff; color: var(--uat-ink); border-color: var(--uat-border); }
+.uat-btn-secondary:hover { border-color: #aaa; background: #f9f9f9; }
+.uat-btn-ghost     { background: transparent; color: var(--uat-ink3); border-color: transparent; }
+.uat-btn-ghost:hover { background: #f0f0f0; }
+.uat-btn-sm        { padding: 4px 10px; font-size: 12px; }
+.uat-btn-teal      { background: #0f766e; color: #fff; border-color: #0f766e; }
+.uat-btn-teal:hover { background: #0d6459; }
+.uat-btn-purple    { background: #7c3aed; color: #fff; border-color: #7c3aed; }
+.uat-btn-purple:hover { background: #6d28d9; }
+.uat-btn-green     { background: #15803d; color: #fff; border-color: #15803d; }
+.uat-btn-green:hover { background: #166534; }
+.uat-btn-orange    { background: #ea580c; color: #fff; border-color: #ea580c; }
+.uat-btn-orange:hover { background: #c2410c; }
 
 /* ──────────────────────────────────────
    Severity chips
    Usage: <span class="uat-chip-severity uat-chip-severity-blocker">
    ────────────────────────────────────── */
 .uat-chip-severity {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
   padding: 2px 10px;
-  border-radius: 12px;
-  font-size: 0.78rem;
+  border-radius: 20px;
+  font-size: 11px;
   font-weight: 600;
   white-space: nowrap;
 }
 
-.uat-chip-severity-blocker { background: #dc3545; color: #fff; }
-.uat-chip-severity-high    { background: #fd7e14; color: #fff; }
-.uat-chip-severity-medium  { background: #ffc107; color: #212529; }
-.uat-chip-severity-low     { background: #6c757d; color: #fff; }
+.uat-chip-severity-blocker { background: #dc2626; color: #fff; }
+.uat-chip-severity-high    { background: #ea580c; color: #fff; }
+.uat-chip-severity-medium  { background: #fbbf24; color: #92400e; }
+.uat-chip-severity-low     { background: #d1d5db; color: #374151; }
 
 /* ──────────────────────────────────────
    Status pills
    Usage: <span class="uat-pill-status uat-pill-status-new">
    ────────────────────────────────────── */
 .uat-pill-status {
-  display: inline-block;
-  padding: 3px 10px;
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
   border-radius: 20px;
-  font-size: 0.78rem;
-  font-weight: 500;
+  font-family: var(--uat-mono);
+  font-size: 11px;
+  font-weight: 600;
   white-space: nowrap;
 }
 
-.uat-pill-status-draft              { background: #e9ecef; color: #495057; }
-.uat-pill-status-new                { background: #0d6efd; color: #fff; }
-.uat-pill-status-triage             { background: #6610f2; color: #fff; }
-.uat-pill-status-in-progress        { background: #0dcaf0; color: #212529; }
-.uat-pill-status-solution-proposed  { background: #ffc107; color: #212529; }
-.uat-pill-status-retest             { background: #6f42c1; color: #fff; }
-.uat-pill-status-resolved           { background: #198754; color: #fff; }
-.uat-pill-status-closed             { background: #6c757d; color: #fff; }
-.uat-pill-status-waiting-info       { background: #fd7e14; color: #fff; }
-.uat-pill-status-not-reproducible   { background: #495057; color: #fff; }
-.uat-pill-status-duplicate          { background: #495057; color: #fff; }
-.uat-pill-status-rejected           { background: #842029; color: #fff; }
+.uat-pill-status-draft              { background: #f1f5f9; color: #64748b; }
+.uat-pill-status-new                { background: #e0f2fe; color: #0369a1; }
+.uat-pill-status-triage             { background: #ede9fe; color: #4338ca; }
+.uat-pill-status-in-progress        { background: #ccfbf1; color: #0f766e; }
+.uat-pill-status-solution-proposed  { background: #fef3c7; color: #b45309; }
+.uat-pill-status-retest             { background: #f3e8ff; color: #7c3aed; }
+.uat-pill-status-resolved           { background: #dcfce7; color: #15803d; }
+.uat-pill-status-closed             { background: #f3f4f6; color: #6b7280; }
+.uat-pill-status-waiting-info       { background: #fef3c7; color: #92400e; }
+.uat-pill-status-not-reproducible   { background: #f9fafb; color: #374151; }
+.uat-pill-status-duplicate          { background: #f3f4f6; color: #6b7280; }
+.uat-pill-status-rejected           { background: #fee2e2; color: #991b1b; }
 
 /* ──────────────────────────────────────
    Stream badge
    Usage: <span class="uat-badge-stream">
    ────────────────────────────────────── */
 .uat-badge-stream {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
   padding: 2px 8px;
-  border-radius: 4px;
-  background: #e7f0fb;
-  color: #1a56db;
-  font-size: 0.78rem;
-  font-weight: 500;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
 }
+
+.uat-badge-stream-contabilita { background: #e0f2fe; color: #0369a1; }
+.uat-badge-stream-procurement { background: #fce7f3; color: #be185d; }
+/* default fallback */
+.uat-badge-stream             { background: #e0f2fe; color: #0369a1; }
 
 /* ──────────────────────────────────────
    Meta badges (detail page header chips)
    Usage: <span class="uat-badge-meta">
    ────────────────────────────────────── */
 .uat-badge-meta {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
   padding: 2px 8px;
-  border-radius: 4px;
-  background: var(--oj-panel-bg-color);
-  border: 1px solid var(--oj-collection-border-color);
-  font-size: 0.78rem;
-  color: var(--oj-text-color-secondary);
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.uat-badge-env {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.uat-badge-solution {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+  background: #f0fdf4;
+  color: #166534;
+}
+
+/* ──────────────────────────────────────
+   Generic badge
+   ────────────────────────────────────── */
+.uat-badge {
+  display: inline-flex;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: 20px;
+  padding: 2px 8px;
+  white-space: nowrap;
+}
+
+/* ──────────────────────────────────────
+   Table overrides (for oj-table)
+   ────────────────────────────────────── */
+.uat-table-wrap { overflow-x: auto; }
+
+.uat-table-wrap table { width: 100%; border-collapse: collapse; }
+.uat-table-wrap th {
+  background: #f8f9fa;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .6px;
+  color: var(--uat-ink3);
+  padding: 10px 12px;
+  text-align: left;
+  border-bottom: 2px solid var(--uat-border);
+  white-space: nowrap;
+}
+.uat-table-wrap td {
+  padding: 10px 12px;
+  border-bottom: 1px solid #f0f0f0;
+  vertical-align: middle;
+}
+.uat-table-wrap tr:hover td { background: #fafafa; }
+.uat-table-wrap tr:last-child td { border-bottom: none; }
+
+/* ID link in table */
+.uat-id-link {
+  font-family: var(--uat-mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--uat-red);
+  cursor: pointer;
+  text-decoration: none;
+}
+.uat-id-link:hover { text-decoration: underline; }
+
+/* ──────────────────────────────────────
+   Filters row
+   ────────────────────────────────────── */
+.uat-filters-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: flex-end;
+  padding: 16px 20px;
+  background: #fafbfc;
+  border-bottom: 1px solid var(--uat-border);
+  border-radius: var(--uat-radius);
+}
+
+.uat-filter-group {
+  display: flex;
+  flex-direction: column;
+  min-width: 140px;
+}
+
+.uat-filter-group label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--uat-ink3);
+  display: block;
+  margin-bottom: 4px;
+}
+
+/* ──────────────────────────────────────
+   Quick-view tabs
+   ────────────────────────────────────── */
+.uat-qtabs {
+  display: flex;
+  gap: 6px;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--uat-border);
+}
+
+.uat-qtab {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 12px;
+  border-radius: 20px;
+  border: 1.5px solid var(--uat-border);
+  background: #fff;
+  color: var(--uat-ink3);
+  cursor: pointer;
+  transition: all .15s;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.uat-qtab.active           { background: var(--uat-ink); color: #fff; border-color: var(--uat-ink); }
+.uat-qtab:hover:not(.active) { border-color: #aaa; }
+.uat-qtab-count {
+  font-family: var(--uat-mono);
+  font-size: 10px;
+  background: rgba(0,0,0,.1);
+  border-radius: 10px;
+  padding: 1px 5px;
+}
+.uat-qtab.active .uat-qtab-count { background: rgba(255,255,255,.2); }
+
+/* ──────────────────────────────────────
+   Detail page tabs (inside cards)
+   ────────────────────────────────────── */
+.uat-tabs {
+  display: flex;
+  border-bottom: 2px solid var(--uat-border);
+  margin-bottom: 20px;
+}
+
+.uat-tab {
+  padding: 10px 18px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--uat-ink3);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -2px;
+  transition: all .15s;
+}
+.uat-tab.active { color: var(--uat-red); border-bottom-color: var(--uat-red); }
+.uat-tab:hover:not(.active) { color: var(--uat-ink); }
+
+/* ──────────────────────────────────────
+   Form styles
+   ────────────────────────────────────── */
+.uat-form-section-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--uat-ink);
+  margin-bottom: 14px;
+  padding-bottom: 8px;
+  border-bottom: 2px solid var(--uat-red);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.uat-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 14px;
+}
+
+.uat-form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.uat-form-group.full { grid-column: 1 / -1; }
+
+.uat-required-star { color: var(--uat-red); }
+
+.uat-helper-text {
+  font-size: 11px;
+  color: var(--uat-ink3);
+  margin-top: 3px;
+}
+
+/* ──────────────────────────────────────
+   Form control overrides (select, input, textarea)
+   ────────────────────────────────────── */
+.uat-page select,
+.uat-page input[type=text],
+.uat-page textarea {
+  font-family: var(--uat-sans);
+  font-size: 13px;
+  background: #fff;
+  border: 1.5px solid var(--uat-border);
+  border-radius: var(--uat-radius);
+  padding: 6px 10px;
+  color: var(--uat-ink);
+  transition: border .15s;
+}
+.uat-page select:focus,
+.uat-page input[type=text]:focus,
+.uat-page textarea:focus {
+  outline: none;
+  border-color: var(--uat-red);
+}
+.uat-page textarea {
+  resize: vertical;
+  min-height: 80px;
+  line-height: 1.5;
+}
+.uat-page label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--uat-ink3);
+  display: block;
+  margin-bottom: 4px;
+}
+
+/* ──────────────────────────────────────
+   Detail page header
+   ────────────────────────────────────── */
+.uat-detail-header {
+  padding: 20px 24px;
+  background: var(--uat-white);
+  border-bottom: 1px solid var(--uat-border);
+}
+
+.uat-detail-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--uat-ink);
+  margin-bottom: 10px;
+}
+
+.uat-detail-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+/* ──────────────────────────────────────
+   Actions bar
+   ────────────────────────────────────── */
+.uat-actions-bar {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 14px 20px;
+  background: #f8f9fa;
+  border-bottom: 1px solid var(--uat-border);
+  border-radius: var(--uat-radius);
+  border: 1px solid var(--uat-border);
+  align-items: center;
+}
+
+/* ──────────────────────────────────────
+   Timeline (workflow history)
+   ────────────────────────────────────── */
+.uat-timeline { display: flex; flex-direction: column; gap: 14px; }
+.uat-timeline-item { display: flex; gap: 12px; align-items: flex-start; }
+.uat-timeline-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--uat-red);
+  flex-shrink: 0;
+  margin-top: 4px;
+}
+.uat-timeline-content { flex: 1; }
+.uat-timeline-meta {
+  font-size: 11px;
+  color: var(--uat-ink3);
+  margin-bottom: 3px;
+}
+
+/* ──────────────────────────────────────
+   Comments
+   ────────────────────────────────────── */
+.uat-comment {
+  background: #fafafa;
+  border: 1px solid var(--uat-border);
+  border-radius: var(--uat-radius);
+  padding: 12px;
+  margin-bottom: 10px;
+}
+.uat-comment-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.uat-comment-author { font-size: 12px; font-weight: 700; color: var(--uat-ink); }
+.uat-comment-date   { font-size: 11px; color: var(--uat-ink3); }
+
+.uat-internal-badge {
+  font-size: 10px;
+  background: #e0e7ff;
+  color: #3730a3;
+  padding: 2px 6px;
+  border-radius: 10px;
+  font-weight: 700;
+}
+
+/* ──────────────────────────────────────
+   Breadcrumb
+   ────────────────────────────────────── */
+.uat-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--uat-ink3);
+  margin-bottom: 16px;
+}
+.uat-breadcrumb a { color: var(--uat-red); cursor: pointer; text-decoration: none; }
+.uat-breadcrumb a:hover { text-decoration: underline; }
+
+/* ──────────────────────────────────────
+   Pagination
+   ────────────────────────────────────── */
+.uat-pagination {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--uat-border);
+}
+.uat-page-info {
+  font-size: 12px;
+  color: var(--uat-ink3);
+  margin-right: auto;
+}
+
+/* ──────────────────────────────────────
+   Warning box
+   ────────────────────────────────────── */
+.uat-warning-box {
+  background: #fffbeb;
+  border: 1px solid #f59e0b;
+  border-radius: var(--uat-radius);
+  padding: 10px 14px;
+  font-size: 12px;
+  color: #92400e;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+/* ──────────────────────────────────────
+   Empty state
+   ────────────────────────────────────── */
+.uat-empty-state {
+  text-align: center;
+  padding: 48px 20px;
+  color: var(--uat-ink3);
+}
+
+/* ──────────────────────────────────────
+   Section heading (list page)
+   ────────────────────────────────────── */
+.uat-section-title { font-size: 18px; font-weight: 700; color: var(--uat-ink); }
+.uat-section-sub   { font-size: 13px; color: var(--uat-ink3); margin-top: 2px; }
+
+/* ──────────────────────────────────────
+   Avatar
+   ────────────────────────────────────── */
+.uat-avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--uat-ink2);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-transform: uppercase;
+}
+
+/* ──────────────────────────────────────
+   Utility classes
+   ────────────────────────────────────── */
+.uat-mono    { font-family: var(--uat-mono); }
+.uat-muted   { color: var(--uat-ink3); font-size: 12px; }
+.uat-dot     { width: 4px; height: 4px; border-radius: 50%; background: var(--uat-border); display: inline-block; }
+.uat-meta-item { font-size: 12px; color: var(--uat-ink3); display: flex; align-items: center; gap: 4px; }
+.uat-row     { display: flex; align-items: center; gap: 8px; }
+.uat-mt-16   { margin-top: 16px; }
+.uat-mb-16   { margin-bottom: 16px; }
+
+/* ──────────────────────────────────────
+   File drop zone (create page)
+   ────────────────────────────────────── */
+.uat-file-drop {
+  border: 2px dashed var(--uat-border);
+  border-radius: var(--uat-radius);
+  padding: 20px;
+  text-align: center;
+  color: var(--uat-ink3);
+  font-size: 13px;
+  cursor: pointer;
+  transition: border .15s;
+}
+.uat-file-drop:hover { border-color: var(--uat-red); }
+
+/* ──────────────────────────────────────
+   Notification toast
+   ────────────────────────────────────── */
+.uat-notification {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  background: var(--uat-ink);
+  color: #fff;
+  padding: 12px 18px;
+  border-radius: var(--uat-radius);
+  font-size: 13px;
+  font-weight: 500;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-shadow: 0 4px 20px rgba(0,0,0,.25);
+  animation: uat-slideIn .25s ease;
+}
+@keyframes uat-slideIn {
+  from { transform: translateY(10px); opacity: 0; }
+  to   { transform: translateY(0);    opacity: 1; }
+}
+
+/* ──────────────────────────────────────
+   Oracle JET overrides to match design system
+   ────────────────────────────────────── */
+
+/* Style OJ table header rows to match the sample */
+.uat-page .oj-table-column-header-cell {
+  background: #f8f9fa !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  text-transform: uppercase;
+  letter-spacing: .6px;
+  color: var(--uat-ink3) !important;
+  border-bottom: 2px solid var(--uat-border) !important;
+}
+
+/* Style OJ table data cells */
+.uat-page .oj-table-data-cell {
+  padding: 10px 12px !important;
+  border-bottom: 1px solid #f0f0f0 !important;
+  vertical-align: middle;
+}
+
+/* Row hover */
+.uat-page .oj-table-body-row:hover .oj-table-data-cell {
+  background: #fafafa !important;
+}
+
+/* Style oj-panel to match card look */
+.uat-page .oj-panel {
+  background: var(--uat-white);
+  border: 1px solid var(--uat-border);
+  border-radius: var(--uat-radius);
+  box-shadow: var(--uat-shadow);
+}
+
+/* Style oj-button[chroming="callToAction"] to use red theme */
+.uat-page .oj-button-cta .oj-button-button {
+  background-color: var(--uat-red) !important;
+  border-color: var(--uat-red) !important;
+}
+.uat-page .oj-button-cta .oj-button-button:hover {
+  background-color: var(--uat-red-dark) !important;
+  border-color: var(--uat-red-dark) !important;
+}
+
+/* Breadcrumb link color */
+.uat-page .oj-breadcrumb a,
+.uat-page .oj-breadcrumb-item a {
+  color: var(--uat-red) !important;
+}
+
+/* Tab bar active indicator color */
+.uat-page .oj-tabbar-item.oj-selected::after,
+.uat-page .oj-tabbar-item-content.oj-selected {
+  border-bottom-color: var(--uat-red) !important;
+  color: var(--uat-red) !important;
+}
+
+/* Focus ring for inputs */
+.uat-page .oj-text-field-input:focus {
+  border-color: var(--uat-red) !important;
+}
+
+/* Collapsible header section title with red underline */
+.uat-page .oj-collapsible .oj-typography-subheading-md {
+  font-weight: 700;
+}
+
+/* Section dividers in detail page */
+.uat-section-divider {
+  color: var(--uat-ink3);
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  font-size: .75rem;
+  font-weight: 700;
+}
+
+/* Page heading override */
+.uat-page .oj-typography-heading-lg {
+  color: var(--uat-ink);
+  font-weight: 700;
 }

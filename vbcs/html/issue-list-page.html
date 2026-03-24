@@ -21,27 +21,33 @@
     issueListSDP        ServiceDataProvider (bound to uatIssuesApi/getIssues)
 -->
 
-<div class="oj-flex oj-flex-wrap oj-sm-flex-direction-column"
+<link rel="stylesheet" href="css/app.css">
+
+<div class="uat-page oj-flex oj-flex-wrap oj-sm-flex-direction-column"
      style="max-width:1280px; padding:16px 24px; margin:0 auto;">
 
   <!-- ═══════════════════════════════════════════
        ROW 1 — PAGE HEADER + ACTION BUTTONS
   ═══════════════════════════════════════════ -->
-  <div class="oj-flex-bar oj-sm-margin-4x-bottom oj-sm-align-items-center">
+  <div class="oj-flex-bar oj-sm-margin-4x-bottom oj-sm-align-items-center"
+       style="flex-wrap:wrap; gap:12px;">
     <div class="oj-flex-bar-start">
-      <h1 class="oj-typography-heading-lg" style="margin:0;">Segnalazioni UAT</h1>
+      <div>
+        <h1 class="oj-typography-heading-lg uat-section-title" style="margin:0;">Segnalazioni UAT</h1>
+        <div class="uat-section-sub">Elenco delle segnalazioni di test</div>
+      </div>
     </div>
     <div class="oj-flex-bar-end oj-flex oj-sm-align-items-center">
-      <oj-button id="btnNewIssue"
-                 chroming="callToAction"
-                 on-oj-action="[[() => $listeners.navigateToCreate()]]">
-        Nuova segnalazione
-      </oj-button>
       <oj-button id="btnExportCsv"
                  chroming="outlined"
-                 class="oj-sm-margin-2x-start"
                  on-oj-action="[[() => $listeners.exportCsv()]]">
         Export CSV
+      </oj-button>
+      <oj-button id="btnNewIssue"
+                 chroming="callToAction"
+                 class="oj-sm-margin-2x-start"
+                 on-oj-action="[[() => $listeners.navigateToCreate()]]">
+        Nuova segnalazione
       </oj-button>
     </div>
   </div>
@@ -168,8 +174,8 @@
                sort-property="issueId">
       <template slot="cellTemplate" data-oj-as="cell">
         <a href="#"
-           on-click="[[() => $listeners.navigateToDetail(cell.data.issueId)]]"
-           style="font-weight:600; text-decoration:none; color:var(--oj-link-text-color);">
+           class="uat-id-link"
+           on-click="[[() => $listeners.navigateToDetail(cell.data.issueId)]]">
           <oj-bind-text value="[['#' + cell.data.issueId]]"></oj-bind-text>
         </a>
       </template>
@@ -321,5 +327,4 @@
 
 </div>
 
-<!-- Link shared styles: in VBCS add css/app.css to resources/css/ -->
-<!-- <link rel="stylesheet" href="../css/app.css"> -->
+<!-- Styles linked at top of page via css/app.css -->
